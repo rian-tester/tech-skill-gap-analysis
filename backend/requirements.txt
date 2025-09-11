@@ -1,0 +1,39 @@
+# Core Framework
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+pydantic-settings
+
+# AI & ML Libraries
+openai
+langchain
+langchain-openai
+sentence-transformers
+numpy
+pandas
+
+# Document Processing (Essential only)
+pypdf2
+pdfplumber
+python-docx
+
+# Web Scraping & APIs (Essential only)
+requests
+beautifulsoup4
+httpx
+
+# Utilities
+python-dotenv
+Pillow
+
+# Additional ML & NLP (Essential only)
+fuzzywuzzy
+python-levenshtein
+
+# Development & Testing (Essential only)
+pytest
+black
+
+# Monitoring & Logging
+loguru
