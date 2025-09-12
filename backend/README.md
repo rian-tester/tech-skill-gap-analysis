@@ -1,44 +1,121 @@
-# AI-Powered Skill Gap Analyst - Backend
+# 🤖 AI-Powered Skill Gap Analyst - Backend
 
-A sophisticated Python backend featuring multi-agent AI orchestration for comprehensive skill gap analysis.
-
-## 🤖 Multi-Agent Architecture
-
-### Agent System Overview
-1. **CV Parsing Agent** - Document processing and data extraction
-2. **Skill Analysis Agent** - Deep skill identification and categorization  
-3. **Market Intelligence Agent** - Real-time job market data gathering
-4. **Report Generation Agent** - Comprehensive analysis synthesis
-
-### LangGraph Orchestration
-- **Parallel Processing**: Multiple agents work simultaneously
-- **State Management**: Shared context across agents
-- **Error Handling**: Robust failure recovery
-- **Progress Tracking**: Real-time workflow monitoring
+A sophisticated FastAPI-based backend service that uses multiple AI agents to provide comprehensive skill gap analysis, market intelligence, and personalized learning recommendations.
 
 ## 🚀 Features
 
-- **Advanced CV Processing**: Support for PDF, DOCX, and TXT files
-- **AI-Powered Analysis**: OpenAI GPT-4 integration for deep insights
-- **Market Intelligence**: Real-time job market data integration
-- **Skill Frameworks**: Industry-specific skill taxonomies
-- **Learning Recommendations**: Personalized upskilling paths
-- **Career Advisory**: Professional development insights
-- **Export Capabilities**: Multiple report formats
+### Core Capabilities
+- **Multi-format CV Analysis**: Support for PDF, DOCX, DOC, and TXT files
+- **AI-Powered Skill Extraction**: Advanced NLP for skill identification and proficiency assessment
+- **Real-time Market Intelligence**: Live job market data and salary insights
+- **Personalized Learning Recommendations**: Curated learning paths and resources
+- **Professional Report Generation**: Multiple formats (PDF, HTML, DOCX, JSON)
 
-## 🛠️ Tech Stack
+### Advanced AI Architecture
+- **Multi-Agent System**: Specialized AI agents for different analysis aspects
+- **CV Parser Agent**: Document processing and content extraction
+- **Skill Analyzer Agent**: Skill identification and gap analysis
+- **Market Intelligence Agent**: Job market trends and demand analysis
+- **Report Generator Agent**: Professional document creation
+4. **Report Generation Agent** - Comprehensive analysis synthesis
+## 📋 Requirements
 
-- **Framework**: FastAPI with async support
-- **AI/ML**: OpenAI API, LangChain, LangGraph
-- **Document Processing**: PyPDF2, pdfplumber, python-docx
-- **Data Analysis**: pandas, numpy, scikit-learn
-- **NLP**: spaCy, NLTK, sentence-transformers
-- **Database**: SQLAlchemy with PostgreSQL/SQLite
-- **Caching**: Redis for performance optimization
-- **Web Scraping**: BeautifulSoup, Selenium for market data
+- Python 3.8+
+- OpenAI API Key (for AI analysis)
+- 4GB+ RAM (recommended)
 
-## 📁 Project Structure
+## 🛠️ Installation
 
+### 1. Clone and Setup
+
+```bash
+cd backend
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Linux/Mac
+source venv/bin/activate
+```
+
+### 2. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Environment Configuration
+
+Copy the environment template and configure:
+
+```bash
+copy .env.template .env
+```
+
+Edit `.env` file with your configuration:
+
+```env
+OPENAI_API_KEY=your_openai_api_key_here
+SECRET_KEY=your_secret_key_here
+LOG_LEVEL=INFO
+```
+
+### 4. Start the Server
+
+```bash
+# Development mode with auto-reload
+python main.py
+
+# Production mode
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+The API will be available at:
+- **Main API**: http://localhost:8000
+- **Swagger Documentation**: http://localhost:8000/docs
+- **ReDoc Documentation**: http://localhost:8000/redoc
+
+## 📚 API Documentation
+
+### Interactive Documentation
+
+Visit http://localhost:8000/docs for comprehensive Swagger UI documentation with:
+- **Interactive API Testing**: Test endpoints directly from the browser
+- **Request/Response Examples**: Real examples for all endpoints
+- **Schema Validation**: Detailed parameter and response schemas
+- **Authentication Testing**: Built-in auth testing capabilities
+
+### Key Endpoints
+
+#### CV Analysis
+```http
+POST /api/v1/analysis/cv/upload
+Content-Type: multipart/form-data
+
+# Upload CV file and get AI-powered analysis
+```
+
+#### Skill Gap Analysis
+```http
+POST /api/v1/analysis/gap-analysis
+Content-Type: application/json
+
+# Compare skills against target job requirements
+```
+
+#### Report Generation
+```http
+POST /api/v1/analysis/report/generate
+Content-Type: application/json
+
+# Generate professional reports in multiple formats
+```
+
+#### Health Check
+```http
+GET /api/v1/health/
+# Check API and all services health status
 ```
 backend/
 ├── main.py                 # FastAPI application entry point
