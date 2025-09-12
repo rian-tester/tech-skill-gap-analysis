@@ -3,7 +3,8 @@ Configuration settings for the AI Skill Gap Analyst
 """
 
 from pydantic_settings import BaseSettings
-from typing import List
+from pydantic import field_validator
+from typing import List, Union, Optional
 import os
 
 
@@ -18,33 +19,66 @@ class Settings(BaseSettings):
     # API Configuration
     api_v1_prefix: str = "/api/v1"
     
-    # CORS
-    allowed_origins: List[str] = [
+    # Application Environment
+    app_env: str = "development"
+    
+    # CORS - can be set from env as comma-separated string or JSON array
+    allowed_origins: Union[List[str], str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:8000",
         "http://127.0.0.1:8000"
     ]
     
+    @field_validator('allowed_origins', mode='before')
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            # Handle both comma-separated and JSON array formats
+            if v.startswith('[') and v.endswith(']'):
+                import json
+                return json.loads(v)
+            return [origin.strip() for origin in v.split(',')]
+        return v
+    
     # OpenAI Configuration
-    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
+    openai_api_key: str = ""
     
     # Upload Configuration
     max_file_size: int = 10 * 1024 * 1024  # 10MB
-    allowed_file_types: List[str] = [".pdf", ".docx", ".doc", ".txt"]
+    allowed_file_types: Union[List[str], str] = [".pdf", ".docx", ".doc", ".txt"]
+    
+    @field_validator('allowed_file_types', mode='before')
+    @classmethod
+    def parse_file_types(cls, v):
+        if isinstance(v, str):
+            return [ft.strip() for ft in v.split(',')]
+        return v
     
     # Security
-    secret_key: str = os.getenv("SECRET_KEY", "your-secret-key-here")
+    secret_key: str = "your-secret-key-here"
     
-    # Database (if needed later)
-    database_url: str = os.getenv("DATABASE_URL", "sqlite:///./skillgap.db")
+    # Database
+    database_url: str = "sqlite:///./skillgap.db"
     
     # Logging
     log_level: str = "INFO"
     
+    # API Rate Limiting
+    cv_analysis_rate_limit: int = 10
+    gap_analysis_rate_limit: int = 20
+    report_generation_rate_limit: int = 5
+    
+    # External API Keys (Optional - for market intelligence)
+    linkedin_api_key: Optional[str] = None
+    glassdoor_api_key: Optional[str] = None
+    indeed_api_key: Optional[str] = None
+    
     class Config:
         env_file = ".env"
         case_sensitive = False
+        # Allow extra fields from .env that aren't defined in the model
+        extra = "ignore"
 
 
 # Create settings instance
