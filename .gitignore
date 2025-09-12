@@ -336,3 +336,4 @@ tramp
 # Add any project-specific files or directories here
 references/
 package-lock.json
+test_*.py

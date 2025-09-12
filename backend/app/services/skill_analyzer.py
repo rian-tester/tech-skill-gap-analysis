@@ -15,6 +15,13 @@ try:
 except ImportError:
     openai = None
 
+# Import LLM analyzer
+try:
+    from .llm_skill_analyzer import LLMSkillAnalyzer
+    LLM_AVAILABLE = True
+except ImportError:
+    LLM_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
 
@@ -25,16 +32,43 @@ class SkillAnalyzer:
     
     def __init__(self):
         """Initialize the skill analyzer"""
+        # Initialize LLM analyzer if available
+        self.llm_analyzer = None
+        if LLM_AVAILABLE:
+            try:
+                self.llm_analyzer = LLMSkillAnalyzer()
+                logger.info("LLM Skill Analyzer initialized successfully")
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM analyzer: {e}")
+                
         self.skill_categories = {
+            "game_development": [
+                "Unreal Engine", "Unity Engine", "Unity 3D", "Godot", "CryEngine", 
+                "Source Engine", "Game Development", "3D Graphics Programming",
+                "Shader Programming", "Gameplay Programming", "Game AI", "Physics Simulation",
+                "Animation Systems", "Audio Programming", "VR Development", "AR Development",
+                "Unreal Blueprint", "DirectX", "OpenGL", "Vulkan", "Metal", "WebGL",
+                "Niagara VFX", "Unity Animation", "Unity Physics", "Unreal Animation Blueprint"
+            ],
             "programming_languages": [
                 "Python", "JavaScript", "Java", "C++", "C#", "Go", "Rust", "TypeScript",
                 "PHP", "Ruby", "Swift", "Kotlin", "Scala", "R", "MATLAB", "Perl",
-                "Objective-C", "Dart", "C", "Assembly", "COBOL", "Fortran"
+                "Objective-C", "Dart", "C", "Assembly", "COBOL", "Fortran", "Lua", "GDScript"
             ],
             "web_frameworks": [
                 "React", "Angular", "Vue.js", "Django", "Flask", "Spring", "Express",
                 "Next.js", "Nuxt.js", "Laravel", "Ruby on Rails", "ASP.NET", "FastAPI",
-                "Svelte", "Ember.js", "Backbone.js", "jQuery"
+                "Svelte", "Ember.js", "Backbone.js", "jQuery", "Node.js"
+            ],
+            "mobile_development": [
+                "React Native", "Flutter", "iOS", "Android", "Xamarin",
+                "Ionic", "Cordova", "Unity", "Swift UI", "Jetpack Compose",
+                "ARKit", "ARCore", "Core ML", "ML Kit", "Unity Mobile", "Unreal Mobile"
+            ],
+            "networking_integration": [
+                "WebSocket", "Socket.io", "HTTP", "HTTPS", "REST API", "GraphQL",
+                "TCP/UDP", "Network Programming", "Real-time Communication",
+                "Server Integration", "API Integration", "Microservices"
             ],
             "databases": [
                 "MySQL", "PostgreSQL", "MongoDB", "Redis", "Elasticsearch",
@@ -51,21 +85,18 @@ class SkillAnalyzer:
                 "Scikit-learn", "Pandas", "NumPy", "Jupyter", "Apache Spark",
                 "Hadoop", "Tableau", "Power BI", "Apache Kafka", "Airflow"
             ],
-            "mobile_development": [
-                "React Native", "Flutter", "iOS", "Android", "Xamarin",
-                "Ionic", "Cordova", "Unity", "Swift UI", "Jetpack Compose"
-            ],
             "devops_tools": [
                 "Git", "Jenkins", "Docker", "Kubernetes", "Terraform", "Ansible",
-                "Prometheus", "Grafana", "ELK Stack", "Nagios", "Splunk"
+                "Prometheus", "Grafana", "ELK Stack", "Nagios", "Splunk", "Perforce"
             ],
             "design_tools": [
                 "Figma", "Adobe XD", "Sketch", "Photoshop", "Illustrator",
-                "InVision", "Principle", "Framer", "Zeplin"
+                "InVision", "Principle", "Framer", "Zeplin", "Blender", "Maya", "3ds Max"
             ],
             "soft_skills": [
                 "Leadership", "Team Management", "Project Management", "Communication",
-                "Problem Solving", "Critical Thinking", "Agile", "Scrum", "Kanban"
+                "Problem Solving", "Critical Thinking", "Agile", "Scrum", "Kanban",
+                "Mentoring", "Technical Writing", "Cross-functional Collaboration"
             ]
         }
         
@@ -84,6 +115,19 @@ class SkillAnalyzer:
         Extract skills from CV content using AI analysis
         """
         try:
+            # Try LLM-powered extraction first
+            if self.llm_analyzer:
+                logger.info("Using LLM-powered skill extraction")
+                try:
+                    llm_skills = await self.llm_analyzer.extract_skills_llm(cv_content)
+                    if llm_skills:
+                        logger.info(f"LLM extracted {len(llm_skills)} skills")
+                        return llm_skills
+                except Exception as e:
+                    logger.warning(f"LLM extraction failed, falling back to pattern matching: {e}")
+            
+            # Fallback to pattern-based extraction
+            logger.info("Using pattern-based skill extraction")
             raw_text = cv_content.get("raw_text", "")
             skills_section = cv_content.get("sections", {}).get("skills", "")
             experience_section = cv_content.get("sections", {}).get("experience", "")
@@ -199,14 +243,29 @@ class SkillAnalyzer:
         return skills
     
     def _skill_mentioned(self, skill: str, text: str) -> bool:
-        """Check if skill is mentioned in text with various patterns"""
+        """Check if skill is mentioned in text with improved pattern matching"""
+        import re
+        
         skill_lower = skill.lower()
         
-        # Direct mention
-        if skill_lower in text:
+        # For very short skills (1-2 characters), require word boundaries
+        if len(skill_lower) <= 2:
+            pattern = r'\b' + re.escape(skill_lower) + r'\b'
+            return bool(re.search(pattern, text, re.IGNORECASE))
+        
+        # For compound skills like "Unreal Engine", match the full phrase
+        if ' ' in skill_lower:
+            # Allow some flexibility in spacing and punctuation
+            skill_pattern = re.escape(skill_lower).replace(r'\ ', r'[\s\-_]*')
+            pattern = r'\b' + skill_pattern + r'\b'
+            return bool(re.search(pattern, text, re.IGNORECASE))
+        
+        # For single words, use word boundaries but allow variations
+        pattern = r'\b' + re.escape(skill_lower) + r's?\b'  # Allow plural forms
+        if re.search(pattern, text, re.IGNORECASE):
             return True
         
-        # Handle variations (e.g., "react.js" vs "react")
+        # Handle common variations (e.g., "react.js" vs "react")
         skill_variations = [
             skill_lower.replace(".", ""),
             skill_lower.replace(".js", ""),
@@ -215,8 +274,10 @@ class SkillAnalyzer:
         ]
         
         for variation in skill_variations:
-            if variation in text:
-                return True
+            if len(variation) > 2:  # Avoid very short variations
+                pattern = r'\b' + re.escape(variation) + r's?\b'
+                if re.search(pattern, text, re.IGNORECASE):
+                    return True
         
         return False
     

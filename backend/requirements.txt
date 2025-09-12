@@ -8,3 +8,11 @@ sqlalchemy
 python-dotenv
 requests
 openai
+
+# LangChain and Vector Store Dependencies
+langchain
+langchain-openai
+langchain-community
+faiss-cpu
+tiktoken
+sentence-transformers
