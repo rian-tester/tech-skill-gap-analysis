@@ -327,7 +327,7 @@ async def analyze_skill_gap(request: GapAnalysisRequest):
 
 
 @router.get(
-    "/analysis/{analysis_id}",
+    "/results/{analysis_id}",
     response_model=GapAnalysisResponse,
     summary="Retrieve Analysis Results",
     description="""

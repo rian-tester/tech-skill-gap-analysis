@@ -171,7 +171,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(health.router, prefix="/api/v1/health", tags=["Health Check"])
-app.include_router(analysis.router, prefix="/api/v1/analysis", tags=["Analysis"])
+app.include_router(analysis.router, prefix="/api/v1/analysis")
 
 @app.get(
     "/",
@@ -231,6 +231,7 @@ async def root():
             "health_check": "/api/v1/health/",
             "cv_upload": "/api/v1/analysis/cv/upload",
             "gap_analysis": "/api/v1/analysis/gap-analysis",
+            "analysis_results": "/api/v1/analysis/results/{analysis_id}",
             "report_generation": "/api/v1/analysis/report/generate"
         },
         "features": [
