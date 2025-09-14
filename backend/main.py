@@ -34,6 +34,9 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("🚀 Starting AI Skill Gap Analyst Backend...")
     
+    # Clean up storage directory
+    cleanup_storage_directory()
+    
     # Initialize orchestrator (which manages all services)
     app.state.orchestrator = MultiAgentOrchestrator()
     await app.state.orchestrator.initialize()
@@ -46,6 +49,22 @@ async def lifespan(app: FastAPI):
     logger.info("🛑 Shutting down AI Skill Gap Analyst Backend...")
     if hasattr(app.state, 'orchestrator'):
         await app.state.orchestrator.cleanup()
+
+def cleanup_storage_directory():
+    """Clean up all files in storage directory at startup"""
+    try:
+        storage_path = os.path.join(os.path.dirname(__file__), "app", "storage")
+        if os.path.exists(storage_path):
+            for filename in os.listdir(storage_path):
+                if filename.endswith('.json'):
+                    file_path = os.path.join(storage_path, filename)
+                    os.remove(file_path)
+                    logger.info(f"Removed storage file: {filename}")
+            logger.info("Storage directory cleaned up")
+        else:
+            logger.info("Storage directory doesn't exist yet")
+    except Exception as e:
+        logger.error(f"Failed to cleanup storage directory: {str(e)}")
 
 # Create FastAPI app
 app = FastAPI(
