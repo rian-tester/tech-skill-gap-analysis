@@ -1,0 +1,337 @@
+{
+  "type": "cv_analysis",
+  "stored_at": "2025-09-14T16:44:51.464213",
+  "data": {
+    "analysis_id": "cv_dc9b1997-8bf4-4328-a5de-b44d1d728c11",
+    "filename": "test_christy_cv.txt",
+    "file_size": 2537,
+    "processing_timestamp": "2025-09-14T16:44:51.463732",
+    "personal_info": {
+      "name": "Christy Veronica",
+      "email": "christy.veronica.04@gmail.com",
+      "location": "Melbourne, Australia / Jakarta, Indonesia"
+    },
+    "extracted_skills": [
+      {
+        "name": "Unreal Engine",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Game Development",
+        "confidence_score": 0.8999999999999999,
+        "extraction_method": "pattern_matching_enhanced"
+      },
+      {
+        "name": "Python",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Programming Languages",
+        "confidence_score": 0.95,
+        "extraction_method": "pattern_matching_enhanced"
+      },
+      {
+        "name": "GitHub",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Development Tools",
+        "confidence_score": 0.8999999999999999,
+        "extraction_method": "pattern_matching_enhanced"
+      },
+      {
+        "name": "Blender",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Development Tools",
+        "confidence_score": 0.8999999999999999,
+        "extraction_method": "pattern_matching_enhanced"
+      },
+      {
+        "name": "Maya",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Development Tools",
+        "confidence_score": 0.95,
+        "extraction_method": "pattern_matching_enhanced"
+      },
+      {
+        "name": "Problem Solving",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Soft Skills",
+        "confidence_score": 0.8999999999999999,
+        "extraction_method": "pattern_matching_enhanced"
+      },
+      {
+        "name": "Team Collaboration",
+        "level": "intermediate",
+        "years_experience": 2.0,
+        "category": "Soft Skills",
+        "confidence_score": 0.8999999999999999,
+        "extraction_method": "pattern_matching_enhanced"
+      }
+    ],
+    "experience": [
+      {
+        "title": "Junior Pipeline TD",
+        "company": "Lumine Studio",
+        "duration": "April 2023 - February 2024",
+        "responsibilities": [
+          "Created custom tools according to Technical Director specifications",
+          "Developed Python scripts for pipeline automation and workflow optimization",
+          "Troubleshot pipeline issues and provided technical support to artists",
+          "Collaborated with senior TDs on pipeline architecture improvements",
+          "Maintained and updated existing pipeline tools"
+        ]
+      },
+      {
+        "title": "Junior 3D Asset Artist",
+        "company": "Lumine Studio",
+        "duration": "February 2023 - April 2023",
+        "responsibilities": [
+          "Created high-quality 3D assets according to creative briefs",
+          "Maintained strict quality standards and delivery timelines",
+          "Collaborated closely with art and technical teams",
+          "Followed established modeling and texturing workflows",
+          "Participated in asset review and feedback sessions"
+        ]
+      }
+    ],
+    "education": [
+      {
+        "degree": "Bachelors of Animation - 3D Modeling Specialization",
+        "institution": "SAE Institute Melbourne",
+        "duration": "2019-2021",
+        "details": [
+          "Advanced coursework in 3D modeling, animation, and visual effects",
+          "Specialized training in Maya, ZBrush, and Substance Painter",
+          "Capstone project in character modeling and rigging"
+        ]
+      },
+      {
+        "degree": "Diploma of Animation",
+        "institution": "SAE Institute Jakarta",
+        "duration": "2018-2019",
+        "details": [
+          "Foundation courses in animation principles and 3D software",
+          "Introduction to modeling, texturing, and basic scripting",
+          "Portfolio development and industry preparation"
+        ]
+      }
+    ],
+    "certifications": [
+      {
+        "title": "Autodesk Maya Certified User",
+        "year": 2021
+      },
+      {
+        "title": "Python Programming Certificate",
+        "year": 2022,
+        "type": "Online"
+      }
+    ],
+    "languages": [
+      {
+        "language": "English",
+        "proficiency": "Fluent"
+      },
+      {
+        "language": "Indonesian",
+        "proficiency": "Native"
+      }
+    ],
+    "market_insights": {
+      "total_job_listings": 15,
+      "salary_analysis": {
+        "min_salary": 8000000,
+        "max_salary": 25000000,
+        "average_salary": 15000000,
+        "median_salary": 14000000,
+        "sample_size": 8
+      },
+      "skill_demand": {
+        "top_skills": {
+          "Unity": {
+            "mentions": 12,
+            "percentage": 80.0,
+            "demand_level": "high"
+          },
+          "C#": {
+            "mentions": 10,
+            "percentage": 66.7,
+            "demand_level": "high"
+          },
+          "Unreal": {
+            "mentions": 8,
+            "percentage": 53.3,
+            "demand_level": "high"
+          },
+          "JavaScript": {
+            "mentions": 6,
+            "percentage": 40.0,
+            "demand_level": "medium"
+          },
+          "AWS": {
+            "mentions": 4,
+            "percentage": 26.7,
+            "demand_level": "medium"
+          }
+        },
+        "total_unique_skills": 8
+      },
+      "location_distribution": {
+        "top_locations": {
+          "Jakarta": {
+            "job_count": 8,
+            "percentage": 53.3
+          },
+          "Remote": {
+            "job_count": 4,
+            "percentage": 26.7
+          },
+          "Bandung": {
+            "job_count": 2,
+            "percentage": 13.3
+          },
+          "Surabaya": {
+            "job_count": 1,
+            "percentage": 6.7
+          }
+        },
+        "remote_percentage": 26.7
+      },
+      "data_freshness": "mock_data",
+      "source": "fallback_mock",
+      "note": "Mock data provided due to scraping issues",
+      "role": "Software Engineer",
+      "location": "Remote",
+      "last_updated": "2025-09-14T16:44:45.324928",
+      "target_skills_analysis": {
+        "Unreal Engine": {
+          "mentions": 0,
+          "percentage": 0,
+          "demand_level": "not_found"
+        },
+        "Python": {
+          "mentions": 0,
+          "percentage": 0,
+          "demand_level": "not_found"
+        },
+        "GitHub": {
+          "mentions": 0,
+          "percentage": 0,
+          "demand_level": "not_found"
+        },
+        "Blender": {
+          "mentions": 0,
+          "percentage": 0,
+          "demand_level": "not_found"
+        },
+        "Maya": {
+          "mentions": 0,
+          "percentage": 0,
+          "demand_level": "not_found"
+        }
+      },
+      "ai_insights": {
+        "analysis": "1. Market Demand: The market demand appears to be warm with 15 job openings. However, the demand for specific skills like Unity, C#, Unreal, JavaScript, and AWS is high.\n\n2. Skill Recommendations: If you're looking to increase your competitiveness in this market, consider developing your skills in Unity, C#, Unreal, JavaScript, and AWS as these are the top demanded skills. Also, proficiency in Unreal Engine, Python, GitHub, Blender, and Maya could be beneficial as these are the target skills.\n\n3. Salary Competitiveness: The salary range is quite broad, from 8000000 to 25000000. This suggests a high level of competitiveness in terms of compensation, with potential for high earnings for those with the right skills and experience.\n\n4. Career Advice: Given the high demand for specific skills, continuous learning and skill development in the top demanded and target skills would be beneficial. Also, consider gaining practical experience through projects or internships to increase your marketability.",
+        "market_demand_temperature": "hot",
+        "total_jobs_analyzed": 15,
+        "format": "text"
+      }
+    },
+    "summary": {
+      "professional_summary": "Professional with 0 years of experience across 4 skill areas",
+      "experience_highlights": [
+        "Position",
+        "Position"
+      ],
+      "education_level": "Bachelors of Animation - 3D Modeling Specialization",
+      "skill_categories": [
+        "Game Development",
+        "Programming Languages",
+        "Development Tools",
+        "Soft Skills"
+      ],
+      "top_skills": [
+        "Unreal Engine",
+        "Python",
+        "GitHub",
+        "Blender",
+        "Maya"
+      ],
+      "years_experience": 0
+    },
+    "recommendations": [
+      {
+        "type": "skill_improvement",
+        "skill": "Unreal Engine",
+        "current_level": "intermediate",
+        "recommendation": "Advance Unreal Engine from intermediate to expert level",
+        "priority": "medium",
+        "resources": [
+          "Online courses",
+          "Practice projects",
+          "Certification"
+        ]
+      },
+      {
+        "type": "skill_improvement",
+        "skill": "Python",
+        "current_level": "intermediate",
+        "recommendation": "Advance Python from intermediate to expert level",
+        "priority": "medium",
+        "resources": [
+          "Online courses",
+          "Practice projects",
+          "Certification"
+        ]
+      },
+      {
+        "type": "skill_improvement",
+        "skill": "GitHub",
+        "current_level": "intermediate",
+        "recommendation": "Advance GitHub from intermediate to expert level",
+        "priority": "medium",
+        "resources": [
+          "Online courses",
+          "Practice projects",
+          "Certification"
+        ]
+      },
+      {
+        "type": "skill_improvement",
+        "skill": "Blender",
+        "current_level": "intermediate",
+        "recommendation": "Advance Blender from intermediate to expert level",
+        "priority": "medium",
+        "resources": [
+          "Online courses",
+          "Practice projects",
+          "Certification"
+        ]
+      },
+      {
+        "type": "skill_improvement",
+        "skill": "Maya",
+        "current_level": "intermediate",
+        "recommendation": "Advance Maya from intermediate to expert level",
+        "priority": "medium",
+        "resources": [
+          "Online courses",
+          "Practice projects",
+          "Certification"
+        ]
+      }
+    ],
+    "confidence_metrics": {
+      "overall": 0.8571428571428572,
+      "skills": 0.9142857142857143,
+      "experience": 0.8
+    },
+    "processing_stats": {
+      "skills_found": 7,
+      "confidence_avg": 0.9142857142857143,
+      "market_insights_available": true,
+      "processing_time_seconds": 0
+    }
+  }
+}

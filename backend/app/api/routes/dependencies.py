@@ -26,4 +26,4 @@ async def get_orchestrator():
 
 async def get_results_storage():
     """Get results storage instance"""
-    return get_storage()
+    return await get_storage()

@@ -217,7 +217,7 @@ async def get_cv_analysis(
         logger.info(f"Retrieving CV analysis: {analysis_id}")
         
         # Get stored analysis
-        analysis_data = await storage.get_cv_analysis(analysis_id)
+        analysis_data = await storage.get_cv_analysis_data(analysis_id)
         
         if not analysis_data:
             raise HTTPException(
