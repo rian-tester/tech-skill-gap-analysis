@@ -197,24 +197,88 @@ class WorkflowProcessor:
             logger.error(f"Gap analysis workflow failed: {str(e)}")
             raise
     def _parse_duration_to_years(self, duration_str: str) -> float:
-        """Parse duration string to years"""
+        """Parse duration string to years - handles both explicit durations and date ranges"""
         if not duration_str:
             return 0
         
         years = 0
         months = 0
         
-        # Extract years
+        # First try to extract explicit duration (e.g., "2 years 3 months")
         year_match = re.search(r'(\d+)\s*years?', duration_str, re.IGNORECASE)
         if year_match:
             years = int(year_match.group(1))
         
-        # Extract months  
         month_match = re.search(r'(\d+)\s*months?', duration_str, re.IGNORECASE)
         if month_match:
             months = int(month_match.group(1))
-    
+        
+        # If no explicit duration found, try to parse date ranges
+        if years == 0 and months == 0:
+            years = self._calculate_duration_from_dates(duration_str)
+
         return years + (months / 12)
+
+    def _calculate_duration_from_dates(self, duration_str: str) -> float:
+        """Calculate duration in years from date ranges like 'April 2023 - February 2024'"""
+        try:
+            from datetime import datetime
+            
+            # Common date range patterns
+            date_patterns = [
+                r'(\w+\s+\d{4})\s*[-–]\s*(\w+\s+\d{4})',  # April 2023 - February 2024
+                r'(\d{1,2}/\d{4})\s*[-–]\s*(\d{1,2}/\d{4})',  # 04/2023 - 02/2024
+                r'(\d{4}-\d{2})\s*[-–]\s*(\d{4}-\d{2})',  # 2023-04 - 2024-02
+            ]
+            
+            for pattern in date_patterns:
+                match = re.search(pattern, duration_str, re.IGNORECASE)
+                if match:
+                    start_str, end_str = match.groups()
+                    
+                    # Handle "Present" case
+                    if 'present' in end_str.lower():
+                        end_date = datetime.now()
+                    else:
+                        end_date = self._parse_date_string(end_str)
+                    
+                    start_date = self._parse_date_string(start_str)
+                    
+                    if start_date and end_date:
+                        # Calculate difference in months
+                        months_diff = (end_date.year - start_date.year) * 12 + (end_date.month - start_date.month)
+                        return max(0, months_diff / 12)  # Convert to years
+            
+            return 0
+        except Exception as e:
+            logger.debug(f"Failed to parse date range '{duration_str}': {str(e)}")
+            return 0
+
+    def _parse_date_string(self, date_str: str) -> datetime:
+        """Parse various date string formats"""
+        try:
+            from datetime import datetime
+            
+            # Remove extra whitespace
+            date_str = date_str.strip()
+            
+            # Try different date formats
+            date_formats = [
+                '%B %Y',      # April 2023
+                '%b %Y',      # Apr 2023
+                '%m/%Y',      # 04/2023
+                '%Y-%m',      # 2023-04
+            ]
+            
+            for fmt in date_formats:
+                try:
+                    return datetime.strptime(date_str, fmt)
+                except ValueError:
+                    continue
+            
+            return None
+        except Exception:
+            return None
     
     async def _generate_cv_summary(self, parsed_data: Dict[str, Any], skills: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generate comprehensive CV summary"""
