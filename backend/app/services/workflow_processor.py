@@ -1,0 +1,439 @@
+"""
+Workflow Processor for Multi-Agent System
+Handles orchestration of analysis workflows
+"""
+
+import logging
+from typing import Dict, Any, List
+from datetime import datetime
+import uuid
+import asyncio
+
+logger = logging.getLogger(__name__)
+
+
+class WorkflowProcessor:
+    """
+    Processes multi-agent workflows for CV analysis and gap analysis
+    """
+    
+    def __init__(self, agents: Dict[str, Any]):
+        """Initialize workflow processor with agents"""
+        self.agents = agents
+        logger.info("Workflow Processor initialized")
+    
+    async def process_cv_upload_workflow(
+        self, 
+        file_content: bytes, 
+        filename: str, 
+        analysis_config: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Process CV upload workflow through multiple agents
+        """
+        try:
+            analysis_id = f"cv_{uuid.uuid4()}"
+            logger.info(f"Starting CV upload workflow: {analysis_id}")
+            
+            # Step 1: Parse CV content
+            logger.info("Step 1: Parsing CV content...")
+            cv_parser = self.agents["cv_parser"]
+            parsed_data = await cv_parser.parse_document(file_content, filename)
+            
+            # Step 2: Extract and analyze skills
+            logger.info("Step 2: Extracting skills...")
+            skill_analyzer = self.agents["skill_analyzer"]
+            extracted_skills = await skill_analyzer.extract_skills(
+                cv_content=parsed_data
+            )
+            
+            # Step 3: Get market insights if requested
+            market_insights = {}
+            if analysis_config.get("include_market_insights", True):
+                logger.info("Step 3: Gathering market insights...")
+                try:
+                    market_intelligence = self.agents["market_intelligence"]
+                    
+                    # Get general market insights
+                    market_insights = await market_intelligence.get_real_time_job_market_data(
+                        technical_role="Software Engineer",  # Default role
+                        skills=[skill.get("name", str(skill)) for skill in extracted_skills[:5]],
+                        location="Remote"
+                    )
+                except Exception as e:
+                    logger.warning(f"Market insights failed: {str(e)}")
+                    market_insights = {}
+            
+            # Step 4: Compile comprehensive analysis result
+            logger.info("Step 4: Compiling CV analysis results...")
+            analysis_result = {
+                "analysis_id": analysis_id,
+                "filename": filename,
+                "file_size": len(file_content),
+                "processing_timestamp": datetime.now().isoformat(),
+                "personal_info": parsed_data.get("personal_info", {}),
+                "extracted_skills": extracted_skills,
+                "experience": parsed_data.get("experience", []),
+                "education": parsed_data.get("education", []),
+                "certifications": parsed_data.get("certifications", []),
+                "languages": parsed_data.get("languages", []),
+                "market_insights": market_insights,
+                "summary": await self._generate_cv_summary(parsed_data, extracted_skills),
+                "recommendations": await self._generate_cv_recommendations(extracted_skills, market_insights),
+                "confidence_metrics": self._calculate_confidence_metrics(extracted_skills, parsed_data),
+                "processing_stats": {
+                    "skills_found": len(extracted_skills),
+                    "confidence_avg": sum(skill.get("confidence_score", 0) for skill in extracted_skills) / max(len(extracted_skills), 1),
+                    "market_insights_available": bool(market_insights),
+                    "processing_time_seconds": 0
+                }
+            }
+            
+            logger.info(f"CV analysis workflow completed: {analysis_id}")
+            return analysis_result
+            
+        except Exception as e:
+            logger.error(f"CV upload workflow failed: {str(e)}")
+            raise
+    
+    async def process_gap_analysis_workflow(self, gap_request: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Process gap analysis workflow through multiple agents
+        """
+        try:
+            analysis_id = f"gap_{uuid.uuid4()}"
+            logger.info(f"Starting gap analysis workflow: {analysis_id}")
+            
+            # Extract request data
+            cv_analysis_id = gap_request.get("cv_analysis_id")
+            target_role = gap_request.get("target_role", {})
+            current_skills = gap_request.get("current_skills", [])
+            
+            # Step 1: Get current skills (from CV analysis or provided)
+            cv_data = gap_request.get("cv_data", {})
+            if cv_data and not current_skills:
+                logger.info("Step 1: Using skills from CV analysis data...")
+                current_skills = cv_data.get("extracted_skills", [])
+            elif cv_analysis_id and not current_skills:
+                logger.info("Step 1: CV analysis ID provided but no data - using empty skills...")
+                current_skills = []
+            
+            if not current_skills:
+                logger.warning("No current skills available for gap analysis")
+                current_skills = []
+            
+            # Step 2: Analyze skill gaps
+            logger.info("Step 2: Analyzing skill gaps...")
+            skill_analyzer = self.agents["skill_analyzer"]
+            required_skills = target_role.get("required_skills", []) + target_role.get("preferred_skills", [])
+            skill_gaps = await skill_analyzer.analyze_skill_gaps(current_skills, required_skills)
+            
+            # Step 3: Get market intelligence for target role
+            logger.info("Step 3: Gathering market intelligence...")
+            market_intelligence = self.agents["market_intelligence"]
+            
+            # Use the correct method from enhanced market intelligence
+            role_analysis = await market_intelligence.get_real_time_job_market_data(
+                technical_role=target_role.get("title", "Software Engineer"),
+                skills=required_skills,
+                location=target_role.get("location", "Remote")
+            )
+            
+            # Get industry trends
+            try:
+                learning_trends = await market_intelligence.get_industry_trends(
+                    target_role.get("title", "Software Engineer")
+                )
+            except Exception as e:
+                logger.warning(f"Learning trends analysis failed: {str(e)}")
+                learning_trends = {}
+            
+            # Step 4: Generate learning recommendations
+            logger.info("Step 4: Generating learning recommendations...")
+            learning_recommendations = await self._generate_learning_recommendations(
+                skill_gaps, learning_trends, market_intelligence
+            )
+            
+            # Step 5: Calculate overall match score
+            logger.info("Step 5: Calculating match score...")
+            match_score = self._calculate_role_match_score(current_skills, required_skills, skill_gaps)
+            
+            # Step 6: Estimate readiness timeline
+            readiness_timeline = self._estimate_readiness_timeline(skill_gaps)
+            
+            # Step 7: Identify priority skills
+            priority_skills = self._identify_priority_skills(skill_gaps, role_analysis)
+            
+            # Step 8: Compile comprehensive analysis
+            logger.info("Step 8: Compiling gap analysis results...")
+            gap_analysis_result = {
+                "analysis_id": analysis_id,
+                "cv_analysis_id": cv_analysis_id,
+                "target_role": target_role,
+                "current_skills": current_skills,
+                "skill_gaps": skill_gaps,
+                "learning_recommendations": learning_recommendations,
+                "market_insights": [],  # Convert dict to list format if needed
+                "role_analysis": role_analysis,
+                "learning_trends": learning_trends,
+                "overall_match_score": match_score,
+                "readiness_timeline": readiness_timeline,
+                "priority_skills": priority_skills,
+                "strengths": self._identify_candidate_strengths(current_skills, required_skills),
+                "analysis_timestamp": datetime.now().isoformat(),
+                "processing_stats": {
+                    "total_skills_analyzed": len(current_skills),
+                    "required_skills_count": len(required_skills),
+                    "gaps_identified": len(skill_gaps),
+                    "match_percentage": match_score * 100
+                }
+            }
+            
+            logger.info(f"Gap analysis workflow completed: {analysis_id}")
+            return gap_analysis_result
+            
+        except Exception as e:
+            logger.error(f"Gap analysis workflow failed: {str(e)}")
+            raise
+    
+    async def _generate_cv_summary(self, parsed_data: Dict[str, Any], skills: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Generate comprehensive CV summary"""
+        try:
+            experience = parsed_data.get("experience", [])
+            education = parsed_data.get("education", [])
+            
+            # Calculate experience years
+            total_years = sum(exp.get("duration_years", 0) for exp in experience)
+            
+            # Get skill categories
+            skill_categories = {}
+            for skill in skills:
+                category = skill.get("category", "General")
+                if category not in skill_categories:
+                    skill_categories[category] = []
+                skill_categories[category].append(skill)
+            
+            return {
+                "professional_summary": f"Professional with {total_years} years of experience across {len(skill_categories)} skill areas",
+                "experience_highlights": [exp.get("role", "Position") for exp in experience[:3]],
+                "education_level": education[0].get("degree", "Degree") if education else "Not specified",
+                "skill_categories": list(skill_categories.keys()),
+                "top_skills": [skill.get("name", "Skill") for skill in skills[:5]],
+                "years_experience": total_years
+            }
+        except Exception as e:
+            logger.error(f"CV summary generation failed: {str(e)}")
+            return {"professional_summary": "Summary generation failed", "years_experience": 0}
+    
+    async def _generate_cv_recommendations(self, skills: List[Dict[str, Any]], market_insights: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """Generate personalized recommendations"""
+        try:
+            recommendations = []
+            
+            # Skill improvement recommendations
+            for skill in skills[:5]:  # Top 5 skills
+                if isinstance(skill, dict):
+                    skill_name = skill.get("name", "Unknown")
+                    current_level = skill.get("level", "beginner")
+                    
+                    recommendations.append({
+                        "type": "skill_improvement",
+                        "skill": skill_name,
+                        "current_level": current_level,
+                        "recommendation": f"Advance {skill_name} from {current_level} to expert level",
+                        "priority": "medium",
+                        "resources": ["Online courses", "Practice projects", "Certification"]
+                    })
+            
+            # Market-based recommendations
+            if isinstance(market_insights, dict) and market_insights.get("skill_demand"):
+                high_demand_skills = []
+                skill_demand = market_insights.get("skill_demand", {})
+                
+                for skill_name, demand_info in skill_demand.items():
+                    if isinstance(demand_info, dict) and demand_info.get("demand") == "high":
+                        high_demand_skills.append(skill_name)
+                
+                for skill_name in high_demand_skills[:3]:  # Top 3 high-demand skills
+                    recommendations.append({
+                        "type": "market_opportunity",
+                        "skill": skill_name,
+                        "recommendation": f"Learn {skill_name} - high market demand",
+                        "priority": "high",
+                        "market_data": demand_info if 'demand_info' in locals() else {}
+                    })
+            
+            return recommendations
+        except Exception as e:
+            logger.error(f"CV recommendations generation failed: {str(e)}")
+            return []
+    
+    def _calculate_confidence_metrics(self, skills: List[Dict[str, Any]], parsed_data: Dict[str, Any]) -> Dict[str, float]:
+        """Calculate confidence metrics for the analysis"""
+        try:
+            if not skills:
+                return {"overall": 0.0, "skills": 0.0, "experience": 0.5}
+            
+            # Calculate skill confidence
+            skill_confidences = []
+            for skill in skills:
+                if isinstance(skill, dict):
+                    confidence = skill.get("confidence_score", 0.5)
+                    skill_confidences.append(confidence)
+            
+            skill_confidence = sum(skill_confidences) / len(skill_confidences) if skill_confidences else 0.5
+            
+            # Experience confidence based on data availability
+            experience_confidence = 0.8 if parsed_data.get("experience") else 0.3
+            
+            # Overall confidence
+            overall_confidence = (skill_confidence + experience_confidence) / 2
+            
+            return {
+                "overall": overall_confidence,
+                "skills": skill_confidence,
+                "experience": experience_confidence
+            }
+        except Exception as e:
+            logger.error(f"Confidence metrics calculation failed: {str(e)}")
+            return {"overall": 0.5, "skills": 0.5, "experience": 0.5}
+    
+    async def _generate_learning_recommendations(
+        self, 
+        skill_gaps: List[Dict[str, Any]], 
+        learning_trends: Dict[str, Any], 
+        market_intelligence: Any
+    ) -> List[Dict[str, Any]]:
+        """Generate learning recommendations based on skill gaps"""
+        recommendations = []
+        
+        try:
+            for gap in skill_gaps[:10]:  # Top 10 gaps
+                skill_name = gap.get("skill_name", "Unknown")
+                gap_severity = gap.get("gap_severity", "medium")
+                
+                recommendation = {
+                    "skill_name": skill_name,
+                    "type": "course",
+                    "title": f"Learn {skill_name}",
+                    "provider": "Online Learning Platform",
+                    "duration": "4-8 weeks",
+                    "difficulty": gap.get("required_level", "intermediate"),
+                    "priority": gap.get("priority", 3),
+                    "cost": "Free to $100"
+                }
+                
+                recommendations.append(recommendation)
+        
+        except Exception as e:
+            logger.error(f"Learning recommendations generation failed: {str(e)}")
+        
+        return recommendations
+    
+    def _calculate_role_match_score(
+        self, 
+        current_skills: List[Dict[str, Any]], 
+        required_skills: List[str], 
+        skill_gaps: List[Dict[str, Any]]
+    ) -> float:
+        """Calculate overall role match score"""
+        try:
+            if not required_skills:
+                return 0.5
+            
+            # Get current skill names
+            current_skill_names = []
+            for skill in current_skills:
+                if isinstance(skill, dict):
+                    current_skill_names.append(skill.get("name", "").lower())
+                else:
+                    current_skill_names.append(str(skill).lower())
+            
+            # Calculate matches
+            matches = 0
+            for required_skill in required_skills:
+                if required_skill.lower() in current_skill_names:
+                    matches += 1
+            
+            # Base score from skill matches
+            base_score = matches / len(required_skills)
+            
+            # Adjust based on gap severity
+            high_severity_gaps = len([gap for gap in skill_gaps if gap.get("gap_severity") == "high"])
+            severity_penalty = min(high_severity_gaps * 0.1, 0.3)
+            
+            final_score = max(0.0, min(1.0, base_score - severity_penalty))
+            return final_score
+            
+        except Exception as e:
+            logger.error(f"Role match score calculation failed: {str(e)}")
+            return 0.5
+    
+    def _estimate_readiness_timeline(self, skill_gaps: List[Dict[str, Any]]) -> str:
+        """Estimate timeline to be job-ready"""
+        try:
+            if not skill_gaps:
+                return "Job-ready now"
+            
+            # Count gaps by severity
+            high_gaps = len([gap for gap in skill_gaps if gap.get("gap_severity") == "high"])
+            medium_gaps = len([gap for gap in skill_gaps if gap.get("gap_severity") == "medium"])
+            low_gaps = len([gap for gap in skill_gaps if gap.get("gap_severity") == "low"])
+            
+            # Estimate timeline
+            months_needed = (high_gaps * 6) + (medium_gaps * 3) + (low_gaps * 1)
+            
+            if months_needed <= 3:
+                return "1-3 months"
+            elif months_needed <= 6:
+                return "3-6 months"
+            elif months_needed <= 12:
+                return "6-12 months"
+            else:
+                return "12+ months"
+                
+        except Exception as e:
+            logger.error(f"Readiness timeline estimation failed: {str(e)}")
+            return "6-12 months"
+    
+    def _identify_priority_skills(self, skill_gaps: List[Dict[str, Any]], role_analysis: Dict[str, Any]) -> List[str]:
+        """Identify priority skills to focus on"""
+        try:
+            # Sort gaps by priority and severity
+            sorted_gaps = sorted(
+                skill_gaps,
+                key=lambda x: (x.get("priority", 5), x.get("gap_severity") == "high"),
+                reverse=True
+            )
+            
+            # Get top priority skills
+            priority_skills = [gap.get("skill_name", "Unknown") for gap in sorted_gaps[:5]]
+            
+            return priority_skills
+            
+        except Exception as e:
+            logger.error(f"Priority skills identification failed: {str(e)}")
+            return []
+    
+    def _identify_candidate_strengths(self, current_skills: List[Dict[str, Any]], required_skills: List[str]) -> List[Dict[str, Any]]:
+        """Identify candidate's strengths"""
+        try:
+            strengths = []
+            
+            for skill in current_skills:
+                if isinstance(skill, dict):
+                    skill_name = skill.get("name", "")
+                    skill_level = skill.get("level", "beginner")
+                    
+                    # Check if it's a required skill and candidate has good level
+                    if skill_name in required_skills and skill_level in ["advanced", "expert"]:
+                        strengths.append(skill)
+                    # Or if it's a high-confidence skill
+                    elif skill.get("confidence_score", 0) > 0.8:
+                        strengths.append(skill)
+            
+            return strengths[:10]  # Top 10 strengths
+            
+        except Exception as e:
+            logger.error(f"Strengths identification failed: {str(e)}")
+            return []

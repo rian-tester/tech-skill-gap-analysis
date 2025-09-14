@@ -18,12 +18,8 @@ load_dotenv()
 
 # Import our modules (will create these)
 from app.core.config import settings
-from app.api.routes import analysis, health
-from app.services.multi_agent_system import MultiAgentOrchestrator
-from app.services.cv_parser import CVParser
-from app.services.skill_analyzer import SkillAnalyzer
-from app.services.enhanced_market_intelligence import EnhancedMarketIntelligence
-from app.services.report_generator import ReportGenerator
+from app.api.routes import analysis_main, health
+from app.services.orchestrator import MultiAgentOrchestrator
 
 # Configure logging
 logging.basicConfig(
@@ -38,12 +34,9 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("🚀 Starting AI Skill Gap Analyst Backend...")
     
-    # Initialize services
-    app.state.cv_parser = CVParser()
-    app.state.skill_analyzer = SkillAnalyzer()
-    app.state.market_intelligence = EnhancedMarketIntelligence()
-    app.state.report_generator = ReportGenerator()
+    # Initialize orchestrator (which manages all services)
     app.state.orchestrator = MultiAgentOrchestrator()
+    await app.state.orchestrator.initialize()
     
     logger.info("✅ All services initialized successfully")
     
@@ -51,6 +44,8 @@ async def lifespan(app: FastAPI):
     
     # Shutdown
     logger.info("🛑 Shutting down AI Skill Gap Analyst Backend...")
+    if hasattr(app.state, 'orchestrator'):
+        await app.state.orchestrator.cleanup()
 
 # Create FastAPI app
 app = FastAPI(
@@ -171,7 +166,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(health.router, prefix="/api/v1/health", tags=["Health Check"])
-app.include_router(analysis.router, prefix="/api/v1/analysis")
+app.include_router(analysis_main.router, prefix="/api/v1/analysis")
 
 @app.get(
     "/",
