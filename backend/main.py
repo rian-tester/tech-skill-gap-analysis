@@ -53,14 +53,19 @@ async def lifespan(app: FastAPI):
 def cleanup_storage_directory():
     """Clean up all files in storage directory at startup"""
     try:
-        storage_path = os.path.join(os.path.dirname(__file__), "app", "storage")
+        # Storage is at backend/storage, not backend/app/storage
+        storage_path = os.path.join(os.path.dirname(__file__), "storage")
+        logger.info(f"Looking for storage directory at: {storage_path}")
+        
         if os.path.exists(storage_path):
+            files_removed = 0
             for filename in os.listdir(storage_path):
                 if filename.endswith('.json'):
                     file_path = os.path.join(storage_path, filename)
                     os.remove(file_path)
+                    files_removed += 1
                     logger.info(f"Removed storage file: {filename}")
-            logger.info("Storage directory cleaned up")
+            logger.info(f"Storage directory cleaned up - {files_removed} files removed")
         else:
             logger.info("Storage directory doesn't exist yet")
     except Exception as e:
