@@ -4,6 +4,7 @@ Handles orchestration of analysis workflows
 """
 
 import logging
+import re
 from typing import Dict, Any, List
 from datetime import datetime
 import uuid
@@ -195,6 +196,25 @@ class WorkflowProcessor:
         except Exception as e:
             logger.error(f"Gap analysis workflow failed: {str(e)}")
             raise
+    def _parse_duration_to_years(self, duration_str: str) -> float:
+        """Parse duration string to years"""
+        if not duration_str:
+            return 0
+        
+        years = 0
+        months = 0
+        
+        # Extract years
+        year_match = re.search(r'(\d+)\s*years?', duration_str, re.IGNORECASE)
+        if year_match:
+            years = int(year_match.group(1))
+        
+        # Extract months  
+        month_match = re.search(r'(\d+)\s*months?', duration_str, re.IGNORECASE)
+        if month_match:
+            months = int(month_match.group(1))
+    
+        return years + (months / 12)
     
     async def _generate_cv_summary(self, parsed_data: Dict[str, Any], skills: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generate comprehensive CV summary"""
@@ -203,7 +223,7 @@ class WorkflowProcessor:
             education = parsed_data.get("education", [])
             
             # Calculate experience years
-            total_years = sum(exp.get("duration_years", 0) for exp in experience)
+            total_years = sum(self._parse_duration_to_years(exp.get("duration", "")) for exp in experience)
             
             # Get skill categories
             skill_categories = {}
@@ -214,12 +234,12 @@ class WorkflowProcessor:
                 skill_categories[category].append(skill)
             
             return {
-                "professional_summary": f"Professional with {total_years} years of experience across {len(skill_categories)} skill areas",
-                "experience_highlights": [exp.get("role", "Position") for exp in experience[:3]],
+                "professional_summary": f"Professional with {int(total_years)} years of experience across {len(skill_categories)} skill areas",
+                "experience_highlights": [exp.get("job_title", exp.get("title", "Position")) for exp in experience[:3]],
                 "education_level": education[0].get("degree", "Degree") if education else "Not specified",
                 "skill_categories": list(skill_categories.keys()),
                 "top_skills": [skill.get("name", "Skill") for skill in skills[:5]],
-                "years_experience": total_years
+                "years_experience": int(total_years)
             }
         except Exception as e:
             logger.error(f"CV summary generation failed: {str(e)}")
