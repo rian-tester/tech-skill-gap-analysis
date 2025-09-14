@@ -337,3 +337,4 @@ tramp
 references/
 package-lock.json
 test_*.py
+backend/storage
