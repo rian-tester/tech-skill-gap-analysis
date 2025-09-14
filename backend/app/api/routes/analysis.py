@@ -2,9 +2,10 @@
 Skill gap analysis endpoints with comprehensive Swagger documentation
 """
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Depends
+from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Depends, Path
 from fastapi.responses import FileResponse, JSONResponse
-from typing import Optional, List
+from pydantic import Field
+from typing import Optional, List, Dict, Any
 import logging
 from datetime import datetime
 import uuid
@@ -14,7 +15,7 @@ import os
 from app.models.schemas import (
     CVAnalysisRequest, CVAnalysisResponse, GapAnalysisRequest, GapAnalysisResponse,
     ReportRequest, ReportResponse, ErrorResponse, SuccessResponse,
-    AnalysisType, JobRole, Skill, SkillLevel
+    AnalysisType, JobRole, Skill, SkillLevel, MarketIntelligenceRequest, MarketIntelligenceResponse
 )
 from app.services.multi_agent_system import MultiAgentOrchestrator
 
@@ -602,4 +603,180 @@ async def download_report(report_id: str):
         raise HTTPException(
             status_code=500,
             detail=f"Download failed: {str(e)}"
+        )
+
+
+@router.post(
+    "/market-intelligence",
+    response_model=MarketIntelligenceResponse,
+    summary="Get Real-time Market Intelligence",
+    description="""
+    **Get real-time job market intelligence for technical roles**
+    
+    This endpoint scrapes current job listings and provides AI-enhanced market analysis including:
+    
+    **Features:**
+    - Real-time job market data scraping
+    - Salary analysis from current listings
+    - Skill demand assessment
+    - Geographic distribution analysis
+    - AI-powered market insights
+    - Industry trend analysis
+    - Vector-based similar analysis search
+    
+    **Data Sources:**
+    - Indeed.com job listings
+    - StackOverflow Jobs (when available)
+    - Other public job boards
+    
+    **AI Enhancement:**
+    - OpenAI-powered market analysis
+    - Trend identification
+    - Competitive positioning
+    - Strategic recommendations
+    
+    **Vector Storage:**
+    - Results cached in vector database
+    - Similarity search for related analyses
+    - No external database dependencies
+    """,
+    responses={
+        200: {"description": "Market intelligence analysis completed"},
+        422: {"description": "Invalid request parameters"},
+        500: {"description": "Analysis failed"}
+    },
+    tags=["Market Intelligence"]
+)
+async def get_market_intelligence(
+    request: MarketIntelligenceRequest,
+    orchestrator: MultiAgentOrchestrator = Depends(get_orchestrator)
+) -> MarketIntelligenceResponse:
+    """Get real-time market intelligence for technical roles"""
+    try:
+        logger.info(f"Market intelligence request for {request.technical_role} in {request.location}")
+        
+        # Get the enhanced market intelligence agent
+        market_agent = orchestrator.agents.get("market_intelligence")
+        if not market_agent:
+            raise HTTPException(
+                status_code=500,
+                detail="Market intelligence service not available"
+            )
+        
+        # Initialize vector store if needed
+        if not hasattr(market_agent, 'vector_store') or not market_agent.vector_store:
+            await market_agent.initialize_vector_store()
+        
+        # Get real-time market data
+        market_data = await market_agent.get_real_time_job_market_data(
+            technical_role=request.technical_role,
+            skills=request.skills,
+            location=request.location
+        )
+        
+        # Search for similar analyses in vector storage
+        similar_analyses = []
+        if market_data.get("data_freshness") == "real_time":
+            similar_analyses = await market_agent.search_similar_market_data(
+                role=request.technical_role,
+                skills=request.skills or [],
+                location=request.location
+            )
+        
+        # Get industry trends if requested
+        industry_trends = {}
+        if request.include_trends:
+            try:
+                trends_data = await market_agent.get_industry_trends(request.technical_role)
+                industry_trends = trends_data
+            except Exception as e:
+                logger.warning(f"Industry trends analysis failed: {str(e)}")
+                industry_trends = {"error": "Trends analysis unavailable"}
+        
+        # Prepare response
+        response_data = MarketIntelligenceResponse(
+            role=request.technical_role,
+            location=request.location,
+            total_job_listings=market_data.get("total_job_listings", 0),
+            salary_analysis=market_data.get("salary_analysis", {}),
+            skill_demand=market_data.get("skill_demand", {}),
+            location_distribution=market_data.get("location_distribution", {}),
+            ai_insights=market_data.get("ai_insights", {}),
+            market_trends=industry_trends,
+            data_freshness=market_data.get("data_freshness", "static"),
+            last_updated=datetime.now(),
+            similar_analyses=similar_analyses[:3] if similar_analyses else None  # Limit to top 3
+        )
+        
+        logger.info(f"Market intelligence completed for {request.technical_role}")
+        return response_data
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Market intelligence failed: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Market intelligence analysis failed: {str(e)}"
+        )
+
+
+@router.get(
+    "/market-trends/{role}",
+    summary="Get Industry Trends for Technical Role",
+    description="""
+    **Get comprehensive industry trends for a specific technical role**
+    
+    This endpoint provides industry-wide trends and insights for technical positions:
+    
+    **Analysis Includes:**
+    - Technology adoption trends
+    - Salary evolution patterns
+    - Remote work impact
+    - Future skill requirements
+    - Industry growth projections
+    
+    **Data Sources:**
+    - Real-time job market scraping
+    - AI-powered trend analysis
+    - Historical market data comparison
+    """,
+    responses={
+        200: {"description": "Industry trends analysis completed"},
+        404: {"description": "Role not found"},
+        500: {"description": "Analysis failed"}
+    },
+    tags=["Market Intelligence"]
+)
+async def get_industry_trends(
+    role: str = Path(..., description="Technical role to analyze", example="Software Engineer"),
+    orchestrator: MultiAgentOrchestrator = Depends(get_orchestrator)
+) -> Dict[str, Any]:
+    """Get industry trends for specified technical role"""
+    try:
+        logger.info(f"Industry trends request for {role}")
+        
+        # Get the enhanced market intelligence agent
+        market_agent = orchestrator.agents.get("market_intelligence")
+        if not market_agent:
+            raise HTTPException(
+                status_code=500,
+                detail="Market intelligence service not available"
+            )
+        
+        # Get industry trends
+        trends_data = await market_agent.get_industry_trends(role)
+        
+        return {
+            "role": role,
+            "trends": trends_data,
+            "generated_at": datetime.now().isoformat(),
+            "data_source": "enhanced_market_intelligence"
+        }
+        
+    except Exception as e:
+        logger.error(f"Industry trends analysis failed for {role}: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Industry trends analysis failed: {str(e)}"
         )

@@ -10,7 +10,7 @@ import uuid
 
 from .cv_parser import CVParser
 from .skill_analyzer import SkillAnalyzer
-from .market_intelligence import MarketIntelligence
+from .enhanced_market_intelligence import EnhancedMarketIntelligence
 from .report_generator import ReportGenerator
 
 logger = logging.getLogger(__name__)
@@ -33,9 +33,14 @@ class MultiAgentOrchestrator:
             self.agents = {
                 "cv_parser": CVParser(),
                 "skill_analyzer": SkillAnalyzer(),
-                "market_intelligence": MarketIntelligence(),
+                "market_intelligence": EnhancedMarketIntelligence(),
                 "report_generator": ReportGenerator()
             }
+            
+            # Initialize vector store for market intelligence
+            market_agent = self.agents["market_intelligence"]
+            await market_agent.initialize_vector_store()
+            
             self.initialized = True
             logger.info("All agents initialized successfully")
             

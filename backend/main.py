@@ -22,7 +22,7 @@ from app.api.routes import analysis, health
 from app.services.multi_agent_system import MultiAgentOrchestrator
 from app.services.cv_parser import CVParser
 from app.services.skill_analyzer import SkillAnalyzer
-from app.services.market_intelligence import MarketIntelligence
+from app.services.enhanced_market_intelligence import EnhancedMarketIntelligence
 from app.services.report_generator import ReportGenerator
 
 # Configure logging
@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI):
     # Initialize services
     app.state.cv_parser = CVParser()
     app.state.skill_analyzer = SkillAnalyzer()
-    app.state.market_intelligence = MarketIntelligence()
+    app.state.market_intelligence = EnhancedMarketIntelligence()
     app.state.report_generator = ReportGenerator()
     app.state.orchestrator = MultiAgentOrchestrator()
     

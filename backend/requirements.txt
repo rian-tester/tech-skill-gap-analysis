@@ -16,3 +16,8 @@ langchain-community
 faiss-cpu
 tiktoken
 sentence-transformers
+
+# Web scraping and async HTTP
+aiohttp==3.9.1
+beautifulsoup4==4.12.2
+html5lib==1.1  # Windows-compatible HTML parser

@@ -153,3 +153,27 @@ class SuccessResponse(BaseModel):
     message: str = Field(..., description="Success message")
     data: Optional[Dict[str, Any]] = Field(None, description="Response data")
     timestamp: datetime = Field(..., description="Response timestamp")
+
+
+class MarketIntelligenceRequest(BaseModel):
+    """Request for real-time market intelligence"""
+    technical_role: str = Field(..., description="Technical role to analyze", example="Software Engineer")
+    skills: Optional[List[str]] = Field(None, description="Specific skills to analyze", example=["Python", "React", "AWS"])
+    location: str = Field(default="Remote", description="Job location", example="San Francisco, CA")
+    include_salary_analysis: bool = Field(default=True, description="Include salary analysis")
+    include_trends: bool = Field(default=True, description="Include industry trends")
+
+
+class MarketIntelligenceResponse(BaseModel):
+    """Response from market intelligence analysis"""
+    role: str = Field(..., description="Analyzed technical role")
+    location: str = Field(..., description="Job location")
+    total_job_listings: int = Field(..., description="Total job listings found")
+    salary_analysis: Dict[str, Any] = Field(..., description="Salary analysis data")
+    skill_demand: Dict[str, Any] = Field(..., description="Skill demand analysis")
+    location_distribution: Dict[str, Any] = Field(..., description="Geographic distribution")
+    ai_insights: Dict[str, Any] = Field(..., description="AI-generated market insights")
+    market_trends: Dict[str, Any] = Field(..., description="Current market trends")
+    data_freshness: str = Field(..., description="Data freshness indicator", example="real_time")
+    last_updated: datetime = Field(..., description="Last update timestamp")
+    similar_analyses: Optional[List[Dict[str, Any]]] = Field(None, description="Similar market analyses from vector storage")
