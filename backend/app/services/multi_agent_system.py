@@ -76,12 +76,21 @@ class MultiAgentOrchestrator:
             extracted_skills = await skill_analyzer.extract_skills(parsed_data)
             
             # Step 3: Enhance with market intelligence (if requested)
-            market_insights = []
+            market_insights = {}
             if analysis_config.get("include_market_insights", True):
                 logger.info("Step 3: Gathering market intelligence...")
                 market_intelligence = self.agents["market_intelligence"]
                 skill_names = [skill["name"] for skill in extracted_skills]
-                market_insights = await market_intelligence.get_skill_demand(skill_names[:10])  # Limit to top 10 skills
+                # Use get_real_time_job_market_data instead of get_skill_demand
+                try:
+                    market_insights = await market_intelligence.get_real_time_job_market_data(
+                        technical_role="General Technical Role",
+                        skills=skill_names[:10],  # Limit to top 10 skills
+                        location="Remote"
+                    )
+                except Exception as e:
+                    logger.warning(f"Market intelligence failed: {str(e)}")
+                    market_insights = {}
             
             # Step 4: Compile comprehensive analysis
             logger.info("Step 4: Compiling comprehensive analysis...")
@@ -102,7 +111,7 @@ class MultiAgentOrchestrator:
                 "processing_stats": {
                     "skills_found": len(extracted_skills),
                     "confidence_avg": sum(skill.get("confidence_score", 0) for skill in extracted_skills) / max(len(extracted_skills), 1),
-                    "market_insights_count": len(market_insights),
+                    "market_insights_available": bool(market_insights),
                     "processing_time_seconds": 0  # Would be calculated in real implementation
                 }
             }
@@ -131,13 +140,16 @@ class MultiAgentOrchestrator:
             current_skills = gap_request.get("current_skills", [])
             
             # Step 1: Get current skills (from CV analysis or provided)
-            if cv_analysis_id and not current_skills:
-                logger.info("Step 1: Retrieving skills from CV analysis...")
-                # In production, retrieve from database
-                current_skills = []  # Mock for now
+            cv_data = gap_request.get("cv_data", {})
+            if cv_data and not current_skills:
+                logger.info("Step 1: Using skills from CV analysis data...")
+                current_skills = cv_data.get("extracted_skills", [])
+            elif cv_analysis_id and not current_skills:
+                logger.info("Step 1: CV analysis ID provided but no data - using empty skills...")
+                current_skills = []
             
             if not current_skills:
-                logger.warning("No current skills provided for gap analysis")
+                logger.warning("No current skills available for gap analysis")
                 current_skills = []
             
             # Step 2: Analyze skill gaps
@@ -150,17 +162,21 @@ class MultiAgentOrchestrator:
             logger.info("Step 3: Gathering market intelligence...")
             market_intelligence = self.agents["market_intelligence"]
             
-            # Parallel execution of market intelligence tasks
-            market_tasks = [
-                market_intelligence.get_role_market_analysis(target_role.get("title", "Software Engineer")),
-                market_intelligence.get_salary_insights(
-                    [skill["name"] for skill in current_skills] + required_skills,
-                    target_role.get("location", "National")
-                ),
-                market_intelligence.get_learning_trends()
-            ]
+            # Use the correct method from enhanced market intelligence
+            role_analysis = await market_intelligence.get_real_time_job_market_data(
+                technical_role=target_role.get("title", "Software Engineer"),
+                skills=required_skills,
+                location=target_role.get("location", "Remote")
+            )
             
-            role_analysis, salary_insights, learning_trends = await asyncio.gather(*market_tasks)
+            # Get industry trends
+            try:
+                learning_trends = await market_intelligence.get_industry_trends(
+                    target_role.get("title", "Software Engineer")
+                )
+            except Exception as e:
+                logger.warning(f"Learning trends analysis failed: {str(e)}")
+                learning_trends = {}
             
             # Step 4: Generate learning recommendations
             logger.info("Step 4: Generating learning recommendations...")
@@ -190,7 +206,7 @@ class MultiAgentOrchestrator:
                 "learning_recommendations": learning_recommendations,
                 "market_analysis": {
                     "role_analysis": role_analysis,
-                    "salary_insights": salary_insights,
+                    "salary_insights": role_analysis.get("salary_analysis", {}),
                     "learning_trends": learning_trends
                 },
                 "overall_match_score": match_score,
@@ -310,7 +326,7 @@ class MultiAgentOrchestrator:
         
         return summary + "."
     
-    async def _generate_cv_recommendations(self, skills: List[Dict], market_insights: List[Dict]) -> List[Dict[str, Any]]:
+    async def _generate_cv_recommendations(self, skills: List[Dict], market_insights: Dict[str, Any]) -> List[Dict[str, Any]]:
         """Generate recommendations based on CV analysis"""
         recommendations = []
         
@@ -330,20 +346,29 @@ class MultiAgentOrchestrator:
             })
         
         # Market-based recommendations
-        if market_insights:
-            high_demand_skills = [insight for insight in market_insights if insight.get("demand_level") == "very_high"]
-            if high_demand_skills:
-                recommendations.append({
-                    "type": "market_opportunity",
-                    "priority": "high",
-                    "title": "Leverage High-Demand Skills",
-                    "description": f"Your skills in {', '.join([s['skill_name'] for s in high_demand_skills[:2]])} are in very high demand",
-                    "actionable_steps": [
-                        "Highlight these skills prominently in job applications",
-                        "Consider specialized roles focusing on these technologies",
-                        "Pursue advanced certifications in these areas"
-                    ]
-                })
+        if market_insights and isinstance(market_insights, dict):
+            # Extract high-demand skills from market data
+            skill_demand = market_insights.get("skill_demand", {})
+            top_skills = skill_demand.get("top_skills", {})
+            
+            if top_skills:
+                high_demand_skill_names = [
+                    skill_name for skill_name, data in top_skills.items()
+                    if isinstance(data, dict) and data.get("percentage", 0) > 50
+                ]
+                
+                if high_demand_skill_names:
+                    recommendations.append({
+                        "type": "market_opportunity",
+                        "priority": "high",
+                        "title": "Leverage High-Demand Skills",
+                        "description": f"Skills in high demand: {', '.join(high_demand_skill_names[:2])}",
+                        "actionable_steps": [
+                            "Highlight these skills prominently in job applications",
+                            "Consider specialized roles focusing on these technologies",
+                            "Pursue advanced certifications in these areas"
+                        ]
+                    })
         
         return recommendations
     

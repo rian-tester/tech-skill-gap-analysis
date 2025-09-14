@@ -56,7 +56,7 @@ class SkillAnalyzer:
             # Try LLM analyzer first
             if self.llm_analyzer:
                 logger.info("Using LLM-based skill extraction")
-                return await self.llm_analyzer.extract_skills_from_cv(cv_content)
+                return await self.llm_analyzer.extract_skills_llm(cv_content)
             
             # Fallback to basic extraction
             logger.info("Using basic pattern-based extraction")

@@ -97,6 +97,7 @@ class GapAnalysisRequest(BaseModel):
     """Request for skill gap analysis"""
     cv_analysis_id: Optional[str] = Field(None, description="Previous CV analysis ID to use")
     target_role: JobRole = Field(..., description="Target job role for gap analysis")
+    current_skills: Optional[List[Dict[str, Any]]] = Field(None, description="Current skills (optional, will use CV data if not provided)")
     analysis_type: AnalysisType = Field(default=AnalysisType.COMPREHENSIVE, description="Type of analysis")
     include_market_insights: bool = Field(default=True, description="Include market intelligence data")
     include_learning_recommendations: bool = Field(default=True, description="Include learning recommendations")
@@ -177,3 +178,22 @@ class MarketIntelligenceResponse(BaseModel):
     data_freshness: str = Field(..., description="Data freshness indicator", example="real_time")
     last_updated: datetime = Field(..., description="Last update timestamp")
     similar_analyses: Optional[List[Dict[str, Any]]] = Field(None, description="Similar market analyses from vector storage")
+
+
+class FullTestRequest(BaseModel):
+    """Request for full system test including CV upload, gap analysis, and market intelligence"""
+    target_role: JobRole = Field(..., description="Target job role for comprehensive analysis")
+    analysis_type: AnalysisType = Field(default=AnalysisType.COMPREHENSIVE, description="Type of analysis to perform")
+    include_market_insights: bool = Field(default=True, description="Include market intelligence data")
+    include_learning_recommendations: bool = Field(default=True, description="Include learning recommendations")
+
+
+class FullTestResponse(BaseModel):
+    """Comprehensive response from full system test"""
+    test_id: str = Field(..., description="Unique test execution ID")
+    cv_analysis: CVAnalysisResponse = Field(..., description="Complete CV analysis results")
+    gap_analysis: GapAnalysisResponse = Field(..., description="Complete gap analysis results")
+    market_intelligence: MarketIntelligenceResponse = Field(..., description="Real-time market intelligence")
+    report_data: Dict[str, Any] = Field(..., description="Pre-formatted data ready for report generation")
+    execution_summary: Dict[str, Any] = Field(..., description="Summary of test execution and timing")
+    timestamp: datetime = Field(..., description="Full test completion timestamp")
