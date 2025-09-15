@@ -61,17 +61,17 @@ class LLMSkillAnalyzer:
     def _initialize_models(self):
         """Initialize LangChain models"""
         try:
-            if not settings.OPENAI_API_KEY:
+            if not settings.openai_api_key:
                 logger.warning("OpenAI API key not found, using fallback methods")
                 return
             
             self.embeddings = OpenAIEmbeddings(
-                openai_api_key=settings.OPENAI_API_KEY,
+                openai_api_key=settings.openai_api_key,
                 model="text-embedding-3-small"
             )
             
             self.llm = ChatOpenAI(
-                openai_api_key=settings.OPENAI_API_KEY,
+                openai_api_key=settings.openai_api_key,
                 model="gpt-4o-mini",  # Cost-effective model
                 temperature=0.1,
                 max_tokens=2000
