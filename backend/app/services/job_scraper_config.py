@@ -5,20 +5,32 @@ Contains scraping configuration and site-specific settings
 
 # Job site configurations for Indonesian market
 INDEED_CONFIG = {
-    "base_url": "https://id.indeed.com/jobs",
+    "homepage_url": "https://id.indeed.com/",
+    "search_url": "https://id.indeed.com/jobs",
     "search_params": {
         "q": "{role}",
         "l": "{location}",
         "limit": "50",
-        "sort": "date"
+        "sort": "date",
+        "fromage": "30"  # Last 30 days
+    },
+    "form_data": {
+        "what": "{role}",
+        "where": "{location}"
     },
     "selectors": {
-        "job_cards": "div[data-jk]",
-        "title": "h2 a span[title], a[data-jk] span, .jobTitle a span",
-        "company": ".companyName a, .companyName span",
-        "location": ".companyLocation",
-        "salary": ".salary-snippet, .estimated-salary",
-        "description": ".job-snippet"
+        "search_form": "form[action*='jobs'], form#jobsearch",
+        "what_input": "input[name='q'], input[id*='text-input-what'], input[placeholder*='Job title']",
+        "where_input": "input[name='l'], input[id*='text-input-where'], input[placeholder*='City']",
+        "submit_button": "button[type='submit'], .yosegi-InlineWhatWhere-primaryButton",
+        "job_cards": "#mosaic-provider-jobcards li, .slider_item, div[data-jk], .cardOutline.result",
+        "title": "h2.jobTitle a span[title], span[id*='jobTitle'], a[data-jk] span[title], .jobTitle span",
+        "company": "span[data-testid='company-name'], .companyName span, [data-company-name='true']",
+        "location": "div[data-testid='text-location'], .companyLocation, .locationsContainer",
+        "job_type": ".mosaic-provider-jobcards-1f1q1js, .jobMetaDataGroup li",
+        "salary": ".salary-snippet, .estimated-salary, [data-testid='salary-snippet']",
+        "description": "ul[style*='list-style-type:circle'], div[data-testid='belowJobSnippet'], .job-snippet",
+        "job_url": "a[data-jk][href]"
     }
 }
 
@@ -38,17 +50,36 @@ GLASSDOOR_CONFIG = {
     }
 }
 
-# HTTP session configuration
+# HTTP session configuration with enhanced anti-bot measures
 SESSION_CONFIG = {
     "timeout": 30,
     "headers": {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.5",
-        "Accept-Encoding": "gzip, deflate, br",
+        # Use the exact User-Agent that was working in the HTML analysis
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+        "Accept-Language": "en-US,en;q=0.9,id;q=0.8",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
         "DNT": "1",
         "Connection": "keep-alive",
         "Upgrade-Insecure-Requests": "1",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "same-origin",  # Changed to same-origin for form submission
+        "Sec-Fetch-User": "?1",
+        "Cache-Control": "max-age=0",
+        "sec-ch-ua": '"Chromium";v="140", "Google Chrome";v="140", "Not?A_Brand";v="99"',
+        "sec-ch-ua-mobile": "?0",
+        "sec-ch-ua-platform": '"Windows"',
+        "Pragma": "no-cache"
+    },
+    "delay_range": (3, 8),  # Longer delays to mimic human behavior
+    "max_retries": 2,
+    "follow_redirects": True,
+    # Additional settings to avoid detection
+    "connector_settings": {
+        "limit": 10,  # Connection pool limit
+        "ttl_dns_cache": 300,  # DNS cache TTL
+        "use_dns_cache": True,
     }
 }
 
