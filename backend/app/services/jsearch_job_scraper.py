@@ -109,9 +109,14 @@ class JSearchJobScraper:
         self.max_retries = 3
         self.retry_delay = 2
         
-        # Cache for API responses
+        # API usage tracking to respect 250/month limit
+        self.monthly_limit = 250
+        self.usage_file = "jsearch_usage.json"
+        self.api_usage = self._load_usage_stats()
+        
+        # Cache for API responses (extended duration to reduce API calls)
         self.cache = {}
-        self.cache_duration = 3600  # 1 hour in seconds
+        self.cache_duration = 7200  # 2 hours (increased from 1 hour)
         
     def _generalize_role(self, role: str) -> str:
         """Convert specific roles to generalized terms for better search results"""
@@ -170,24 +175,88 @@ class JSearchJobScraper:
             
         return query
         
+    def _load_usage_stats(self) -> Dict[str, Any]:
+        """Load API usage statistics from file"""
+        try:
+            import json
+            from pathlib import Path
+            
+            usage_path = Path(self.usage_file)
+            if usage_path.exists():
+                with open(usage_path, 'r') as f:
+                    data = json.load(f)
+                    
+                # Check if it's a new month, reset if so
+                current_month = datetime.now().strftime("%Y-%m")
+                if data.get("month") != current_month:
+                    return {"month": current_month, "requests": 0}
+                    
+                return data
+            else:
+                # Create new usage file
+                initial_data = {"month": datetime.now().strftime("%Y-%m"), "requests": 0}
+                self._save_usage_stats(initial_data)
+                return initial_data
+                
+        except Exception as e:
+            logger.warning(f"Could not load usage stats: {e}")
+            return {"month": datetime.now().strftime("%Y-%m"), "requests": 0}
+            
+    def _save_usage_stats(self, data: Dict[str, Any]):
+        """Save API usage statistics to file"""
+        try:
+            import json
+            with open(self.usage_file, 'w') as f:
+                json.dump(data, f)
+        except Exception as e:
+            logger.warning(f"Could not save usage stats: {e}")
+            
+    def _can_make_api_request(self) -> bool:
+        """Check if we can make an API request without exceeding limit"""
+        current_month = datetime.now().strftime("%Y-%m")
+        
+        # Reset counter if new month
+        if self.api_usage.get("month") != current_month:
+            self.api_usage = {"month": current_month, "requests": 0}
+            self._save_usage_stats(self.api_usage)
+            
+        return self.api_usage.get("requests", 0) < self.monthly_limit
+        
+    def _increment_usage(self):
+        """Increment API usage counter"""
+        self.api_usage["requests"] = self.api_usage.get("requests", 0) + 1
+        self._save_usage_stats(self.api_usage)
+        logger.info(f"API usage: {self.api_usage['requests']}/{self.monthly_limit} for {self.api_usage['month']}")
+        
+    def get_remaining_requests(self) -> int:
+        """Get number of remaining API requests for current month"""
+        current_usage = self.api_usage.get("requests", 0)
+        return max(0, self.monthly_limit - current_usage)
+        
     async def scrape_job_market(self, role: str, location: str = "Indonesia") -> Dict[str, Any]:
         """Main method to fetch job market data using JSearch API"""
         if not API_CLIENT_AVAILABLE:
             logger.warning("aiohttp not available - using mock data")
             return self._get_mock_data(role, location)
             
-        # Check cache first
+        # Check cache first (prioritize cached data to save API calls)
         cache_key = f"{role}_{location}".lower().replace(" ", "_")
         if self._is_cached(cache_key):
             logger.info(f"Returning cached data for {role} in {location}")
             return self.cache[cache_key]["data"]
             
+        # Check API usage limit
+        if not self._can_make_api_request():
+            remaining = self.get_remaining_requests()
+            logger.warning(f"API limit reached ({remaining} requests remaining). Using cached or mock data.")
+            return self._get_mock_data(role, location)
+            
         try:
             # Fetch jobs from JSearch API
             jobs = await self._fetch_jobs_from_api(role, location)
             
-            # If no jobs found, try with generalized role
-            if not jobs:
+            # If no jobs found, try with generalized role (only if we have API requests left)
+            if not jobs and self._can_make_api_request():
                 generalized_role = self._generalize_role(role)
                 if generalized_role != role:
                     logger.info(f"No jobs found for '{role}', trying with generalized role '{generalized_role}'")
@@ -201,7 +270,7 @@ class JSearchJobScraper:
             # Analyze the job data
             analysis = self._analyze_job_data(jobs, role, location)
             
-            # Cache the results
+            # Cache the results (longer duration to reduce API usage)
             self.cache[cache_key] = {
                 "data": analysis,
                 "timestamp": datetime.now()
@@ -238,6 +307,9 @@ class JSearchJobScraper:
             try:
                 async with aiohttp.ClientSession(timeout=self.timeout) as session:
                     async with session.get(url, params=search_params, headers=self.headers) as response:
+                        # Increment usage counter for successful API call
+                        self._increment_usage()
+                        
                         if response.status == 200:
                             data = await response.json()
                             
@@ -494,43 +566,44 @@ class JSearchJobScraper:
         return age < self.cache_duration
         
     def _get_mock_data(self, role: str, location: str) -> Dict[str, Any]:
-        """Generate mock data when API is unavailable"""
-        logger.info(f"Generating mock data for {role} in {location}")
+        """Generate minimal mock data when API is unavailable"""
+        logger.info(f"Generating minimal mock data for {role} in {location}")
         
-        # Mock skills based on role
+        # Simple mock skills based on role
         mock_skills = self._get_mock_skills_for_role(role)
         
         return {
             "role": role,
             "location": location,
-            "total_job_listings": 25,
+            "total_job_listings": 15,  # Reduced from 25
             "salary_analysis": {
-                "average": "$65,000",
-                "median": "$62,000",
-                "range": "$45,000 - $95,000",
-                "sample_size": 18
+                "average": "Not available",
+                "median": "Not available",
+                "range": "Contact employers for details",
+                "sample_size": 0
             },
-            "skill_demand": mock_skills,
+            "skill_demand": mock_skills[:5],  # Limited to top 5 skills
             "location_distribution": [
-                {"name": "Jakarta", "count": 12},
-                {"name": "Remote", "count": 8},
-                {"name": "Surabaya", "count": 3},
-                {"name": "Bandung", "count": 2}
+                {"name": "Jakarta", "count": 8},
+                {"name": "Remote", "count": 4},
+                {"name": "Surabaya", "count": 2},
+                {"name": "Bandung", "count": 1}
             ],
             "top_companies": [
-                {"name": "Tech Company A", "count": 4},
-                {"name": "Startup B", "count": 3},
-                {"name": "Enterprise C", "count": 3}
+                {"name": "Indonesian Tech Company", "count": 4},
+                {"name": "Local Startup", "count": 3},
+                {"name": "Regional Enterprise", "count": 3}
             ],
             "job_type_distribution": {
-                "Full-time": 20,
-                "Contract": 3,
-                "Part-time": 2
+                "Full-time": 12,
+                "Contract": 2,
+                "Part-time": 1
             },
             "data_freshness": "mock_data",
             "last_updated": datetime.now().isoformat(),
             "source": "Mock Data Generator",
-            "api_coverage": "Simulated market data"
+            "api_coverage": "Simulated market data",
+            "note": "Real data unavailable - API limit may be reached"
         }
         
     def _get_mock_skills_for_role(self, role: str) -> List[Dict[str, Any]]:
