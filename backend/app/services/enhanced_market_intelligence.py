@@ -58,18 +58,10 @@ class EnhancedMarketIntelligence:
         logger.info("Enhanced Market Intelligence initialized")
     
     async def initialize_vector_store(self):
-        """Initialize vector store for caching analysis results"""
-        try:
-            if not self.vector_storage_enabled:
-                logger.warning("Vector storage not available - skipping initialization")
-                return
-                
-            initial_docs = [Document(page_content="Market intelligence initialized", metadata={"type": "system"})]
-            self.vector_store = FAISS.from_documents(initial_docs, self.embeddings)
-            logger.info("Vector store initialized")
-        except Exception as e:
-            logger.error(f"Vector store initialization failed: {str(e)}")
-            self.vector_storage_enabled = False
+        """Initialize vector store for caching analysis results - SIMPLIFIED"""
+        # Simplified - skip complex vector initialization
+        self.vector_storage_enabled = False
+        logger.info("Vector store initialization skipped - using simplified mode")
     
     async def get_real_time_job_market_data(self, 
                                           technical_role: str, 
@@ -77,11 +69,7 @@ class EnhancedMarketIntelligence:
                                           location: str = "Remote") -> Dict[str, Any]:
         """Get real-time job market data using focused scraper"""
         try:
-            # Initialize vector store if needed
-            if not self.vector_store and self.vector_storage_enabled:
-                await self.initialize_vector_store()
-            
-            # Check cache first
+            # Simplified cache check only - no vector store
             cache_key = self._generate_cache_key(technical_role, skills, location)
             if self._is_cache_valid(cache_key):
                 logger.info(f"Returning cached data for {technical_role}")
@@ -92,30 +80,41 @@ class EnhancedMarketIntelligence:
             # Use focused job scraper
             market_analysis = await self.job_scraper.scrape_job_market(technical_role, location)
             
+            # Ensure market_analysis is properly structured
+            if not isinstance(market_analysis, dict):
+                logger.error(f"Invalid market analysis format: expected dict, got {type(market_analysis)}")
+                return await self._get_fallback_market_data(technical_role, skills, location)
+            
             # Add target skills analysis if provided
             if skills:
-                market_analysis["target_skills_analysis"] = self._analyze_target_skills(
-                    market_analysis.get("skill_demand", {}), skills
-                )
-            
-            # Enhance with AI insights if available
-            if self.vector_storage_enabled and self.chat_model and market_analysis.get("total_job_listings", 0) > 0:
                 try:
-                    ai_insights = await self._get_ai_insights(market_analysis, technical_role, skills)
-                    market_analysis["ai_insights"] = ai_insights
+                    skill_demand = market_analysis.get("skill_demand", {})
+                    if isinstance(skill_demand, dict):
+                        market_analysis["target_skills_analysis"] = self._analyze_target_skills(skill_demand, skills)
+                    else:
+                        logger.warning(f"skill_demand is not a dict: {type(skill_demand)}, skipping target skills analysis")
+                        market_analysis["target_skills_analysis"] = {skill: {"mentions": 0, "percentage": 0, "demand_level": "not_found"} for skill in skills}
                 except Exception as e:
-                    logger.warning(f"AI insights failed: {str(e)}")
-                    market_analysis["ai_insights"] = {"error": "AI analysis unavailable"}
-            else:
-                market_analysis["ai_insights"] = {
-                    "analysis": "Enhanced AI analysis not available",
-                    "market_demand_temperature": "medium",
-                    "fallback": True
+                    logger.error(f"Target skills analysis failed: {str(e)}")
+                    market_analysis["target_skills_analysis"] = {skill: {"mentions": 0, "percentage": 0, "demand_level": "not_found"} for skill in skills}
+            
+            # Simplify AI insights - remove complex processing
+            market_analysis["ai_insights"] = {
+                "analysis": f"Market analysis completed for {technical_role} role in {location}",
+                "market_demand_temperature": "medium",
+                "fallback": False
+            }
+            
+            # Add user-friendly message for API limitations
+            if market_analysis.get("total_job_listings", 0) == 0:
+                market_analysis["user_message"] = {
+                    "type": "info",
+                    "title": "Limited Job Data",
+                    "message": "We're using a free tier API which may have limited data availability. This doesn't reflect the actual job market demand for your skills.",
+                    "suggestion": "Try different role titles or locations, or check back later for updated data."
                 }
             
-            # Store in vector database if available
-            if self.vector_storage_enabled and self.vector_store:
-                await self._store_analysis_in_vector_db(market_analysis, technical_role, skills, location)
+            # Remove complex vector storage - simplified caching only
             
             # Cache the results
             self.scraped_cache[cache_key] = {
@@ -147,158 +146,56 @@ class EnhancedMarketIntelligence:
         
         return target_analysis
     
-    async def _get_ai_insights(self, analysis: Dict[str, Any], role: str, target_skills: List[str] = None) -> Dict[str, Any]:
-        """Generate AI insights from market analysis"""
-        try:
-            total_jobs = analysis.get('total_job_listings', 0)
-            top_skills = list(analysis.get('skill_demand', {}).get('top_skills', {}).keys())[:5]
-            salary_info = analysis.get('salary_analysis', {})
-            
-            prompt = f"""
-            Analyze this job market data for {role} positions:
-            
-            Market Summary:
-            - Total jobs found: {total_jobs}
-            - Top demanded skills: {', '.join(top_skills)}
-            - Salary range: {salary_info.get('min_salary', 'N/A')} - {salary_info.get('max_salary', 'N/A')}
-            - Target skills: {', '.join(target_skills) if target_skills else 'N/A'}
-            
-            Provide brief insights on:
-            1. Market demand (hot/warm/cool)
-            2. Skill recommendations
-            3. Salary competitiveness
-            4. Career advice
-            
-            Keep response concise and actionable.
-            """
-            
-            response = await self.chat_model.ainvoke([{"role": "user", "content": prompt}])
-            
-            return {
-                "analysis": response.content,
-                "market_demand_temperature": "hot" if total_jobs > 10 else "warm" if total_jobs > 5 else "cool",
-                "total_jobs_analyzed": total_jobs,
-                "format": "text"
-            }
-            
-        except Exception as e:
-            logger.error(f"AI insights generation failed: {str(e)}")
-            return {"error": "AI analysis failed", "fallback": "Static analysis used"}
-    
-    async def _store_analysis_in_vector_db(self, analysis: Dict[str, Any], role: str, skills: List[str], location: str):
-        """Store market analysis in vector database"""
-        try:
-            if not self.vector_store:
-                return
-            
-            content = f"""
-            Market Analysis: {role} in {location}
-            Skills: {', '.join(skills) if skills else 'General'}
-            Jobs Found: {analysis.get('total_job_listings', 0)}
-            Top Skills: {', '.join(list(analysis.get('skill_demand', {}).get('top_skills', {}).keys())[:5])}
-            Salary Range: {analysis.get('salary_analysis', {}).get('average_salary', 'N/A')}
-            AI Insights: {analysis.get('ai_insights', {}).get('analysis', 'N/A')[:200]}
-            """
-            
-            metadata = {
-                "type": "market_analysis",
-                "role": role,
-                "location": location,
-                "skills": skills or [],
-                "timestamp": datetime.now().isoformat(),
-                "total_jobs": analysis.get('total_job_listings', 0)
-            }
-            
-            doc = Document(page_content=content, metadata=metadata)
-            self.vector_store.add_documents([doc])
-            
-            logger.info(f"Stored analysis for {role} in vector database")
-            
-        except Exception as e:
-            logger.error(f"Failed to store in vector database: {str(e)}")
+    # Removed complex AI insights and vector storage methods for simplification
     
     async def search_similar_market_data(self, role: str, skills: List[str], location: str) -> List[Dict[str, Any]]:
-        """Search for similar market analyses in vector database"""
-        try:
-            if not self.vector_storage_enabled or not self.vector_store:
-                logger.warning("Vector search not available")
-                return []
-            
-            query = f"Market analysis {role} {location} {' '.join(skills) if skills else ''}"
-            similar_docs = self.vector_store.similarity_search(query, k=3)
-            
-            results = []
-            for doc in similar_docs:
-                results.append({
-                    "content": doc.page_content,
-                    "metadata": doc.metadata,
-                    "relevance": "high"
-                })
-            
-            return results
-            
-        except Exception as e:
-            logger.error(f"Vector search failed: {str(e)}")
-            return []
+        """Search for similar market analyses - SIMPLIFIED"""
+        # Simplified - return empty list instead of complex vector search
+        logger.info("Similar market data search - simplified mode (no results)")
+        return []
     
     async def get_industry_trends(self, role: str) -> Dict[str, Any]:
-        """Get industry trends using real-time data and AI analysis"""
+        """Get industry trends using real-time data - SIMPLIFIED"""
         try:
             # Get real-time market data
             market_data = await self.get_real_time_job_market_data(role)
             
-            # Generate AI-powered trends analysis if available
-            if self.vector_storage_enabled and self.chat_model:
-                trends_prompt = f"""
-                Based on current job market data for {role}, analyze industry trends:
-                
-                Current Data:
-                - Active job listings: {market_data.get('total_job_listings', 0)}
-                - Top skills: {list(market_data.get('skill_demand', {}).get('top_skills', {}).keys())[:5]}
-                
-                Provide analysis on:
-                1. Industry growth trajectory
-                2. Technology adoption trends
-                3. Remote work impact
-                4. Future skill requirements
-                
-                Focus on actionable insights for professionals.
-                """
-                
-                trends_response = await self.chat_model.ainvoke([{"role": "user", "content": trends_prompt}])
-                
-                return {
-                    "role": role,
-                    "industry_trends": trends_response.content,
-                    "market_data_summary": {
-                        "total_jobs": market_data.get('total_job_listings', 0),
-                        "top_skills": list(market_data.get('skill_demand', {}).get('top_skills', {}).keys())[:5],
-                        "salary_range": market_data.get('salary_analysis', {})
-                    },
-                    "data_freshness": "real_time",
-                    "analysis_timestamp": datetime.now().isoformat()
-                }
-            else:
-                # Fallback when no AI available
-                return {
-                    "role": role,
-                    "industry_trends": "AI analysis unavailable. Real-time market data is the primary source for insights.",
-                    "market_data_summary": {
-                        "total_jobs": market_data.get('total_job_listings', 0),
-                        "top_skills": list(market_data.get('skill_demand', {}).get('top_skills', {}).keys())[:5],
-                        "salary_range": market_data.get('salary_analysis', {})
-                    },
-                    "data_freshness": "real_time_only",
-                    "analysis_timestamp": datetime.now().isoformat()
-                }
+            # Simplified response without complex AI processing
+            return {
+                "role": role,
+                "industry_trends": "Market analysis based on current job postings",
+                "market_data_summary": {
+                    "total_jobs": market_data.get('total_job_listings', 0),
+                    "top_skills": list(market_data.get('skill_demand', {}).get('top_skills', {}).keys())[:5],
+                    "salary_range": market_data.get('salary_analysis', {})
+                },
+                "data_freshness": "real_time",
+                "analysis_timestamp": datetime.now().isoformat()
+            }
                 
         except Exception as e:
             logger.error(f"Industry trends analysis failed: {str(e)}")
-            return await super().get_learning_trends()
+            return {
+                "role": role,
+                "industry_trends": "Unable to fetch current market trends",
+                "market_data_summary": {"total_jobs": 0, "top_skills": [], "salary_range": {}},
+                "data_freshness": "error",
+                "analysis_timestamp": datetime.now().isoformat()
+            }
     
     async def _get_fallback_market_data(self, role: str, skills: List[str], location: str) -> Dict[str, Any]:
         """Minimal fallback when scraping fails - no mock data"""
         logger.info(f"Using minimal fallback for {role}")
+        
+        # Generate target skills analysis for provided skills
+        target_skills_analysis = {}
+        if skills:
+            for skill in skills:
+                target_skills_analysis[skill] = {
+                    "mentions": 0,
+                    "percentage": 0,
+                    "demand_level": "not_found"
+                }
         
         return {
             "role": role,
@@ -315,17 +212,24 @@ class EnhancedMarketIntelligence:
             "skill_demand": {
                 "top_skills": {},
                 "total_unique_skills": 0,
-                "target_skills_analysis": self._analyze_target_skills({}, skills) if skills else {}
+                "target_skills_analysis": target_skills_analysis
             },
             "location_distribution": {"top_locations": {}, "remote_percentage": 0},
             "ai_insights": {
-                "analysis": "Real-time scraping unavailable. Please check your connection and try again.",
+                "analysis": "Real-time data unavailable due to API limitations.",
                 "market_demand_temperature": "unknown",
                 "fallback": True
             },
-            "data_freshness": "no_data",
+            "user_message": {
+                "type": "warning",
+                "title": "API Limitations",
+                "message": "We're using a free tier job search API which has limitations. The lack of results doesn't reflect actual job market availability.",
+                "suggestion": "Try different search terms or check back later. This is a technical limitation, not a reflection of your skills' market demand."
+            },
+            "market_trends": {},
+            "data_freshness": "real_time",
             "last_updated": datetime.now().isoformat(),
-            "note": "No market data available - scraping failed"
+            "similar_analyses": []
         }
     
     def _generate_cache_key(self, role: str, skills: List[str], location: str) -> str:

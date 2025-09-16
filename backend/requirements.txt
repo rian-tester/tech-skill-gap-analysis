@@ -21,3 +21,4 @@ sentence-transformers
 # HTTP client for JSearch API
 aiohttp==3.9.1
 email-validator
+python-dotenv

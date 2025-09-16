@@ -435,7 +435,7 @@ Provide practical, actionable recommendations based on the candidate's backgroun
 Format your response as JSON with the following structure:
 {{
     "gaps_analysis": {{
-        "missing_skills": [list of missing skills with priority],
+        "missing_skills": [list of missing skills with priority as integer 1-5 where 1=high, 3=medium, 5=low],
         "improvement_needed": [skills needing level improvement],
         "transferable_skills": [skills that transfer well],
         "learning_path": [prioritized learning recommendations],
@@ -455,9 +455,31 @@ Format your response as JSON with the following structure:
             
             response = await self.llm.ainvoke([{"role": "user", "content": formatted_prompt}])
             
-            # Parse JSON response
-            gap_analysis = json.loads(response.content)
-            return gap_analysis
+            # Parse JSON response with robust error handling
+            try:
+                # Clean the response content
+                content = response.content.strip()
+                
+                # Try to extract JSON if wrapped in markdown
+                if "```json" in content:
+                    start = content.find("```json") + 7
+                    end = content.find("```", start)
+                    if end != -1:
+                        content = content[start:end].strip()
+                elif "```" in content:
+                    start = content.find("```") + 3
+                    end = content.find("```", start)
+                    if end != -1:
+                        content = content[start:end].strip()
+                
+                # Parse JSON
+                gap_analysis = json.loads(content)
+                return gap_analysis
+                
+            except (json.JSONDecodeError, KeyError) as parse_error:
+                logger.error(f"JSON parsing failed: {parse_error}. Raw content: {response.content[:200]}")
+                # Fall back to basic analysis
+                return await self._fallback_gap_analysis(current_skills, required_skills)
             
         except Exception as e:
             logger.error(f"LLM gap analysis failed: {e}")

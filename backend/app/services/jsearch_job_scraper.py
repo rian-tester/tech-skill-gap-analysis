@@ -79,17 +79,17 @@ class JSearchJobScraper:
         "technical support": "support",
     }
     
-    # Country mapping for JSearch API
+    # Country mapping for JSearch API - Indonesia by default
     COUNTRY_MAPPING = {
         "indonesia": "id",
-        "singapore": "sg",
+        "singapore": "sg", 
         "malaysia": "my",
         "thailand": "th",
         "philippines": "ph",
         "vietnam": "vn",
         "united states": "us",
         "usa": "us",
-        "remote": "us",  # Default to US for remote jobs
+        "remote": "id",  # Default to Indonesia for remote jobs
     }
     
     def __init__(self):
@@ -109,10 +109,9 @@ class JSearchJobScraper:
         self.max_retries = 3
         self.retry_delay = 2
         
-        # API usage tracking to respect 250/month limit
+        # API usage tracking to respect 250/month limit (in-memory only)
         self.monthly_limit = 250
-        self.usage_file = "jsearch_usage.json"
-        self.api_usage = self._load_usage_stats()
+        self.api_usage = {"month": datetime.now().strftime("%Y-%m"), "requests": 0}
         
         # Cache for API responses (extended duration to reduce API calls)
         self.cache = {}
@@ -140,6 +139,9 @@ class JSearchJobScraper:
         
     def _get_country_code(self, location: str) -> str:
         """Convert location to country code for JSearch API"""
+        if not location:
+            return "id"  # Default to Indonesia if no location provided
+            
         location_lower = location.lower().strip()
         
         # Direct mapping
@@ -167,6 +169,10 @@ class JSearchJobScraper:
         # Generalize the role for better results
         generalized_role = self._generalize_role(role)
         
+        # Handle missing location
+        if not location:
+            location = "Remote"
+        
         # Include location in query for local jobs
         if location.lower() != "remote":
             query = f"{generalized_role} jobs in {location}"
@@ -175,42 +181,6 @@ class JSearchJobScraper:
             
         return query
         
-    def _load_usage_stats(self) -> Dict[str, Any]:
-        """Load API usage statistics from file"""
-        try:
-            import json
-            from pathlib import Path
-            
-            usage_path = Path(self.usage_file)
-            if usage_path.exists():
-                with open(usage_path, 'r') as f:
-                    data = json.load(f)
-                    
-                # Check if it's a new month, reset if so
-                current_month = datetime.now().strftime("%Y-%m")
-                if data.get("month") != current_month:
-                    return {"month": current_month, "requests": 0}
-                    
-                return data
-            else:
-                # Create new usage file
-                initial_data = {"month": datetime.now().strftime("%Y-%m"), "requests": 0}
-                self._save_usage_stats(initial_data)
-                return initial_data
-                
-        except Exception as e:
-            logger.warning(f"Could not load usage stats: {e}")
-            return {"month": datetime.now().strftime("%Y-%m"), "requests": 0}
-            
-    def _save_usage_stats(self, data: Dict[str, Any]):
-        """Save API usage statistics to file"""
-        try:
-            import json
-            with open(self.usage_file, 'w') as f:
-                json.dump(data, f)
-        except Exception as e:
-            logger.warning(f"Could not save usage stats: {e}")
-            
     def _can_make_api_request(self) -> bool:
         """Check if we can make an API request without exceeding limit"""
         current_month = datetime.now().strftime("%Y-%m")
@@ -218,14 +188,12 @@ class JSearchJobScraper:
         # Reset counter if new month
         if self.api_usage.get("month") != current_month:
             self.api_usage = {"month": current_month, "requests": 0}
-            self._save_usage_stats(self.api_usage)
             
         return self.api_usage.get("requests", 0) < self.monthly_limit
         
     def _increment_usage(self):
-        """Increment API usage counter"""
+        """Increment API usage counter (in-memory only)"""
         self.api_usage["requests"] = self.api_usage.get("requests", 0) + 1
-        self._save_usage_stats(self.api_usage)
         logger.info(f"API usage: {self.api_usage['requests']}/{self.monthly_limit} for {self.api_usage['month']}")
         
     def get_remaining_requests(self) -> int:
@@ -427,6 +395,39 @@ class JSearchJobScraper:
         # Remove duplicates and return first 10 most relevant
         return list(set(skills))[:10]
         
+    def _get_location_distribution(self, location_counts: Dict[str, int]) -> Dict[str, Dict[str, Any]]:
+        """Convert location counts to proper distribution format"""
+        total_jobs = sum(location_counts.values()) if location_counts else 1
+        location_dist = {}
+        
+        for location, count in sorted(location_counts.items(), key=lambda x: x[1], reverse=True)[:5]:
+            percentage = (count / total_jobs) * 100
+            location_dist[location] = {
+                "job_count": count,
+                "percentage": round(percentage, 1)
+            }
+        
+        return location_dist
+    
+    def _calculate_remote_percentage(self, location_counts: Dict[str, int], total_jobs: int) -> float:
+        """Calculate percentage of remote jobs"""
+        if total_jobs == 0:
+            return 0.0
+            
+        remote_keywords = ['remote', 'anywhere', 'work from home', 'wfh']
+        remote_count = 0
+        
+        for location, count in location_counts.items():
+            if any(keyword in location.lower() for keyword in remote_keywords):
+                remote_count += count
+        
+        return round((remote_count / total_jobs) * 100, 1)
+    
+    def _get_top_items(self, item_counts: Dict[str, int], limit: int) -> List[Dict[str, Any]]:
+        """Get top items with counts"""
+        sorted_items = sorted(item_counts.items(), key=lambda x: x[1], reverse=True)
+        return [{"name": name, "count": count} for name, count in sorted_items[:limit]]
+        
     def _analyze_job_data(self, jobs: List[Dict[str, Any]], role: str, location: str) -> Dict[str, Any]:
         """Analyze job data and generate market insights"""
         total_jobs = len(jobs)
@@ -442,35 +443,64 @@ class JSearchJobScraper:
         job_type_counts = {}
         
         for job in jobs:
+            # Extract skills from job description
+            job_description = job.get('job_description', '')
+            job_title = job.get('job_title', '')
+            combined_text = f"{job_title} {job_description}"
+            extracted_skills = self._extract_skills_from_text(combined_text)
+            
             # Count skills
-            for skill in job.get('skills', []):
+            for skill in extracted_skills:
                 skill_counts[skill] = skill_counts.get(skill, 0) + 1
                 
             # Extract salary data
-            if job.get('salary'):
-                salary = self._parse_salary(job['salary'])
-                if salary:
-                    salaries.append(salary)
-                    
-            # Count locations
-            job_location = job.get('location', 'Unknown')
+            salary_info = job.get('job_salary') or job.get('job_min_salary') or job.get('job_max_salary')
+            if salary_info:
+                if isinstance(salary_info, (int, float)):
+                    salaries.append(int(salary_info))
+                else:
+                    salary = self._parse_salary(str(salary_info))
+                    if salary:
+                        salaries.append(salary)
+                        
+            # Count locations  
+            job_location = job.get('job_location') or job.get('job_city', 'Unknown')
             location_counts[job_location] = location_counts.get(job_location, 0) + 1
             
             # Count companies
-            company = job.get('company', 'Unknown')
+            company = job.get('employer_name', 'Unknown')
             company_counts[company] = company_counts.get(company, 0) + 1
             
             # Count job types
-            job_type = job.get('job_type', 'Full-time')
+            job_type = job.get('job_employment_type_text', 'Full-time')
             job_type_counts[job_type] = job_type_counts.get(job_type, 0) + 1
+        
+        # Convert skill_counts to proper format
+        top_skills_dict = {}
+        total_jobs_for_percentage = max(total_jobs, 1)  # Avoid division by zero
+        
+        for skill, count in sorted(skill_counts.items(), key=lambda x: x[1], reverse=True)[:10]:
+            percentage = (count / total_jobs_for_percentage) * 100
+            demand_level = "high" if percentage > 50 else "medium" if percentage > 25 else "low"
+            top_skills_dict[skill] = {
+                "mentions": count,
+                "percentage": round(percentage, 1),
+                "demand_level": demand_level
+            }
             
         return {
             "role": role,
             "location": location,
             "total_job_listings": total_jobs,
             "salary_analysis": self._analyze_salaries(salaries),
-            "skill_demand": self._get_top_skills(skill_counts, total_jobs),
-            "location_distribution": self._get_top_items(location_counts, 5),
+            "skill_demand": {
+                "top_skills": top_skills_dict,
+                "total_unique_skills": len(skill_counts)
+            },
+            "location_distribution": {
+                "top_locations": self._get_location_distribution(location_counts),
+                "remote_percentage": self._calculate_remote_percentage(location_counts, total_jobs)
+            },
             "top_companies": self._get_top_items(company_counts, 10),
             "job_type_distribution": job_type_counts,
             "data_freshness": "real_time",
@@ -578,17 +608,23 @@ class JSearchJobScraper:
             "total_job_listings": 15,  # Reduced from 25
             "salary_analysis": {
                 "average": "Not available",
-                "median": "Not available",
+                "median": "Not available", 
                 "range": "Contact employers for details",
                 "sample_size": 0
             },
-            "skill_demand": mock_skills[:5],  # Limited to top 5 skills
-            "location_distribution": [
-                {"name": "Jakarta", "count": 8},
-                {"name": "Remote", "count": 4},
-                {"name": "Surabaya", "count": 2},
-                {"name": "Bandung", "count": 1}
-            ],
+            "skill_demand": {
+                "top_skills": {skill["skill"]: {"mentions": skill["demand_count"], "percentage": skill["demand_percentage"], "demand_level": "medium"} for skill in mock_skills[:5]},
+                "total_unique_skills": len(mock_skills)
+            },
+            "location_distribution": {
+                "top_locations": {
+                    "Jakarta": {"job_count": 8, "percentage": 53.3},
+                    "Remote": {"job_count": 4, "percentage": 26.7},
+                    "Surabaya": {"job_count": 2, "percentage": 13.3},
+                    "Bandung": {"job_count": 1, "percentage": 6.7}
+                },
+                "remote_percentage": 26.7
+            },
             "top_companies": [
                 {"name": "Indonesian Tech Company", "count": 4},
                 {"name": "Local Startup", "count": 3},
