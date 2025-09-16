@@ -21,7 +21,7 @@ except ImportError:
     VECTOR_STORAGE_AVAILABLE = False
 
 # Base services
-from .job_scraper import JobScraper
+from .jsearch_job_scraper import JSearchJobScraper
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ class EnhancedMarketIntelligence:
         
         # Check feature availability
         self.vector_storage_enabled = VECTOR_STORAGE_AVAILABLE
-        self.job_scraper = JobScraper()
+        self.job_scraper = JSearchJobScraper()
         
         # Initialize AI components if available
         if VECTOR_STORAGE_AVAILABLE:
