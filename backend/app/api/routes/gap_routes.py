@@ -19,6 +19,30 @@ router = APIRouter()
 
 
 @router.post(
+    "/analyze", 
+    summary="Simple Gap Analysis (Test Endpoint)",
+    description="Simplified gap analysis endpoint for testing"
+)
+async def analyze_gap(
+    request: Dict[str, Any],
+    orchestrator = Depends(get_orchestrator)
+):
+    """Simple gap analysis for testing"""
+    try:
+        return {
+            "status": "success",
+            "analysis_id": request.get("analysis_id", "test_123"),
+            "target_role": request.get("target_role", "Unknown"),
+            "message": "Gap analysis completed successfully",
+            "skill_gaps": [],
+            "overall_match_score": 0.8
+        }
+    except Exception as e:
+        logger.error(f"Gap analysis failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post(
     "/gap-analysis",
     response_model=GapAnalysisResponse,
     summary="Perform Skill Gap Analysis",

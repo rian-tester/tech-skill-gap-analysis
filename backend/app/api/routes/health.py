@@ -5,6 +5,7 @@ Health check endpoints with comprehensive Swagger documentation
 from fastapi import APIRouter, Depends
 from datetime import datetime
 from app.models.schemas import HealthCheck
+from app.api.routes.dependencies import get_orchestrator
 import logging
 
 logger = logging.getLogger(__name__)
@@ -151,3 +152,64 @@ async def ping():
         "message": "pong", 
         "timestamp": datetime.now().isoformat()
     }
+
+
+@router.get(
+    "/orchestration-status",
+    summary="Orchestration Status",
+    description="""
+    **Get detailed orchestration status**
+    
+    This endpoint provides information about the current orchestration mode and agent status.
+    Shows whether LangGraph is being used or if the system is running in standard mode.
+    
+    **Returns:**
+    - Current orchestration mode (LangGraph vs Standard)
+    - Available agents
+    - Workflow processor status
+    - Initialization status
+    """,
+    responses={
+        200: {
+            "description": "Orchestration status retrieved successfully",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "orchestration_mode": "LangGraph",
+                        "initialized": True,
+                        "agents_available": ["cv_parser", "skill_analyzer", "market_intelligence", "report_generator"],
+                        "workflow_processor_ready": True,
+                        "langgraph_workflow_ready": True,
+                        "using_langgraph": True,
+                        "agent_manager_ready": True
+                    }
+                }
+            }
+        }
+    },
+    tags=["Health Check"]
+)
+async def orchestration_status(orchestrator = Depends(get_orchestrator)):
+    """
+    **Get Orchestration Status**
+    
+    Returns detailed information about the current orchestration mode and system status.
+    """
+    try:
+        status = orchestrator.get_status()
+        
+        # Add human-readable orchestration mode
+        orchestration_mode = "LangGraph" if status.get("using_langgraph", False) else "Standard"
+        
+        return {
+            "orchestration_mode": orchestration_mode,
+            **status
+        }
+        
+    except Exception as e:
+        logger.error(f"Orchestration status check failed: {str(e)}")
+        return {
+            "orchestration_mode": "Unknown",
+            "error": str(e),
+            "initialized": False
+        }

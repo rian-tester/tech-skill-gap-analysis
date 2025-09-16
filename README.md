@@ -4,20 +4,20 @@ Full-stack application that analyzes CVs using multi-agent AI system to provide 
 
 ## Overview
 
-This application uses OpenAI GPT-4 with multiple specialized AI agents to analyze resumes, extract skills, assess market demand, and generate personalized career development recommendations.
+This application uses OpenAI GPT-4 with LangGraph multi-agent workflows to analyze resumes, extract skills, assess market demand via JSearch API, and generate personalized career development recommendations.
 
 ## Architecture
 
 ```
-Frontend (Next.js) ←→ Backend (FastAPI) ←→ OpenAI GPT-4
+Frontend (Next.js) ←→ Backend (FastAPI) ←→ OpenAI GPT-4 + JSearch API
      │                       │
-     │                   Multi-Agent System:
+     │                   LangGraph Workflow:
      │                   • CV Parser Agent
      │                   • Skill Analyzer Agent  
-     │                   • Market Intelligence Agent
+     │                   • Market Intelligence Agent (JSearch)
      │                   • Report Generator Agent
      │
-  File Upload UI        JSON Storage & Processing
+  File Upload UI        JSON Storage & API Integration
   Progress Tracking     
   Results Display       
 ```
@@ -26,43 +26,47 @@ Frontend (Next.js) ←→ Backend (FastAPI) ←→ OpenAI GPT-4
 
 **CV Analysis Pipeline:**
 1. Upload CV (PDF, DOCX, TXT) through web interface
-2. Parse document and extract text content
-3. AI analyzes text to identify skills, experience, education
-4. Generate market intelligence and salary insights
-5. Create comprehensive reports with career recommendations
+2. Parse document and extract text content using specialized agents
+3. LangGraph workflow coordinates AI analysis of skills, experience, education
+4. Fetch real-time job market data via JSearch API from multiple job boards
+5. Generate comprehensive reports with career recommendations and market insights
 
 **Key Features:**
+- LangGraph-powered multi-agent coordination
+- Real-time job market data from JSearch API (Indeed, LinkedIn, Dice, etc.)
 - Skill extraction with confidence scoring
+- Role generalization for better job search coverage
+- API usage tracking and caching for efficient data retrieval
 - Experience duration calculation from text descriptions
-- Market demand analysis for identified skills
+- Market demand analysis with salary insights
 - Personalized learning recommendations
 - Multiple report formats (JSON, HTML, PDF)
 
 ## Backend Capabilities
 
-The FastAPI backend provides:
+**Technology Stack:**
+- FastAPI with async/await support for high performance
+- LangGraph for complex multi-agent AI workflows
+- OpenAI GPT-4 integration for advanced language understanding
+- JSearch API integration for comprehensive job market data
+- FAISS vector store for efficient semantic search and caching
+- Pydantic models for robust data validation and serialization
 
-**CV Processing:**
-- Multi-format document parsing (PDF, DOCX, TXT)
-- Text extraction and normalization
-- Structured data conversion
+**Core Services:**
+- **CV Parser Service**: Advanced document processing with multi-format support (PDF, DOCX, TXT)
+- **Skill Analyzer Service**: AI-powered skill extraction with confidence scoring and categorization
+- **Job Market Intelligence**: Real-time data via JSearch API with usage tracking and 2-hour caching
+- **Report Generator Service**: Multiple output formats with customizable templates
+- **LangGraph Orchestrator**: Multi-agent workflow coordination and state management
+- **Results Storage**: Persistent storage with JSON serialization and retrieval
 
-**AI Analysis:**
-- OpenAI GPT-4 integration for skill identification
-- Industry-specific skill categorization
-- Proficiency level assessment
-- Market intelligence generation
-
-**Data Management:**
-- File-based storage for analysis results
-- JSON format for structured data
-- Async processing for performance
-
-**API Services:**
-- RESTful endpoints for frontend integration
-- Real-time progress tracking
-- Multiple output formats
-- Health monitoring
+**API Features:**
+- Comprehensive RESTful endpoints for all CV analysis operations
+- Real-time progress tracking with LangGraph workflow states
+- Robust error handling with detailed error responses
+- API usage monitoring and rate limiting for external services
+- Health monitoring and system status endpoints
+- Async processing for improved performance and scalability
 
 For detailed backend setup and API documentation, see [backend/README.md](backend/README.md)
 

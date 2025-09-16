@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     # OpenAI Configuration
     openai_api_key: str = ""
     
+    # Compatibility property for uppercase access
+    @property
+    def OPENAI_API_KEY(self) -> str:
+        """Compatibility property for uppercase access"""
+        return self.openai_api_key
+    
     # Upload Configuration
     max_file_size: int = 10 * 1024 * 1024  # 10MB
     allowed_file_types: Union[List[str], str] = [".pdf", ".docx", ".doc", ".txt"]

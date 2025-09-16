@@ -127,7 +127,8 @@ class WorkflowProcessor:
             logger.info("Step 2: Analyzing skill gaps...")
             skill_analyzer = self.agents["skill_analyzer"]
             required_skills = target_role.get("required_skills", []) + target_role.get("preferred_skills", [])
-            skill_gaps = await skill_analyzer.analyze_skill_gaps(current_skills, required_skills)
+            target_role_title = target_role.get("title", "Software Engineer")
+            skill_gaps = await skill_analyzer.analyze_skill_gaps(current_skills, required_skills, target_role_title)
             
             # Step 3: Get market intelligence for target role
             logger.info("Step 3: Gathering market intelligence...")
@@ -325,7 +326,7 @@ class WorkflowProcessor:
                         "skill": skill_name,
                         "current_level": current_level,
                         "recommendation": f"Advance {skill_name} from {current_level} to expert level",
-                        "priority": "medium",
+                        "priority": 3,  # Medium priority as integer
                         "resources": ["Online courses", "Practice projects", "Certification"]
                     })
             
@@ -343,7 +344,7 @@ class WorkflowProcessor:
                         "type": "market_opportunity",
                         "skill": skill_name,
                         "recommendation": f"Learn {skill_name} - high market demand",
-                        "priority": "high",
+                        "priority": 1,  # High priority as integer
                         "market_data": demand_info if 'demand_info' in locals() else {}
                     })
             
@@ -388,30 +389,111 @@ class WorkflowProcessor:
         learning_trends: Dict[str, Any], 
         market_intelligence: Any
     ) -> List[Dict[str, Any]]:
-        """Generate learning recommendations based on skill gaps"""
+        """Generate comprehensive learning recommendations based on skill gaps"""
         recommendations = []
         
+        # Learning resource mapping for common skills
+        learning_resources = {
+            "python": {
+                "courses": ["Python for Everybody (Coursera)", "Automate the Boring Stuff with Python"],
+                "duration": "6-12 weeks",
+                "cost": "Free to $50"
+            },
+            "javascript": {
+                "courses": ["JavaScript: The Complete Guide", "freeCodeCamp JavaScript"],
+                "duration": "8-16 weeks", 
+                "cost": "Free to $200"
+            },
+            "react": {
+                "courses": ["React - The Complete Guide", "React Official Tutorial"],
+                "duration": "4-8 weeks",
+                "cost": "Free to $150"
+            },
+            "node.js": {
+                "courses": ["Node.js - The Complete Guide", "Node.js Tutorial for Beginners"],
+                "duration": "6-10 weeks",
+                "cost": "Free to $100"
+            },
+            "aws": {
+                "courses": ["AWS Cloud Practitioner", "AWS Solutions Architect"],
+                "duration": "8-12 weeks",
+                "cost": "$50 to $300"
+            },
+            "docker": {
+                "courses": ["Docker for Developers", "Docker & Kubernetes Course"],
+                "duration": "4-6 weeks",
+                "cost": "Free to $150"
+            },
+            "kubernetes": {
+                "courses": ["Kubernetes for Developers", "Certified Kubernetes Application Developer"],
+                "duration": "6-10 weeks",
+                "cost": "$100 to $400"
+            }
+        }
+        
         try:
-            for gap in skill_gaps[:10]:  # Top 10 gaps
+            # Sort gaps by priority and severity
+            sorted_gaps = sorted(skill_gaps, key=lambda x: (
+                x.get("priority", 3),
+                {"high": 1, "medium": 2, "low": 3}.get(x.get("gap_severity", "medium"), 2)
+            ))
+            
+            for gap in sorted_gaps[:15]:  # Top 15 gaps
                 skill_name = gap.get("skill_name", "Unknown")
+                skill_lower = skill_name.lower()
                 gap_severity = gap.get("gap_severity", "medium")
+                gap_type = gap.get("gap_type", "missing")
                 
+                # Get specific resources for the skill or use defaults
+                resource_info = learning_resources.get(skill_lower, {
+                    "courses": [f"Learn {skill_name} - Comprehensive Course"],
+                    "duration": "4-8 weeks",
+                    "cost": "Free to $100"
+                })
+                
+                # Determine recommendation type based on gap
+                rec_type = "course" if gap_type == "missing" else "skill_improvement"
+                
+                # Create tailored recommendation
                 recommendation = {
                     "skill_name": skill_name,
-                    "type": "course",
-                    "title": f"Learn {skill_name}",
-                    "provider": "Online Learning Platform",
-                    "duration": "4-8 weeks",
+                    "recommendation_type": rec_type,  # Fixed: was "type"
+                    "title": resource_info["courses"][0] if resource_info["courses"] else f"Master {skill_name}",
+                    "provider": "Top Online Platforms",
+                    "duration": resource_info.get("duration", "4-8 weeks"),
                     "difficulty": gap.get("required_level", "intermediate"),
                     "priority": gap.get("priority", 3),
-                    "cost": "Free to $100"
+                    "cost": resource_info.get("cost", "Free to $100"),
+                    "gap_severity": gap_severity,
+                    "estimated_learning_time": gap.get("estimated_learning_time", "3-6 months"),
+                    "description": f"{'Master' if gap_type == 'missing' else 'Improve'} {skill_name} to meet job requirements",
+                    "url": f"https://www.coursera.org/search?query={skill_name.replace(' ', '%20')}",
+                    "alternative_resources": [
+                        f"YouTube: {skill_name} tutorials",
+                        f"Official {skill_name} documentation", 
+                        f"GitHub: {skill_name} projects"
+                    ]
                 }
                 
                 recommendations.append(recommendation)
         
         except Exception as e:
             logger.error(f"Learning recommendations generation failed: {str(e)}")
+            # Provide at least basic recommendations
+            if skill_gaps:
+                for gap in skill_gaps[:5]:
+                    recommendations.append({
+                        "skill_name": gap.get("skill_name", "Unknown"),
+                        "recommendation_type": "course",  # Fixed: was "type"
+                        "title": f"Learn {gap.get('skill_name', 'Unknown')}",
+                        "provider": "Online Learning Platform",
+                        "duration": "4-8 weeks",
+                        "difficulty": "intermediate",
+                        "priority": gap.get("priority", 3),
+                        "cost": "Free to $100"
+                    })
         
+        logger.info(f"Generated {len(recommendations)} learning recommendations")
         return recommendations
     
     def _calculate_role_match_score(
@@ -454,7 +536,7 @@ class WorkflowProcessor:
             return 0.5
     
     def _estimate_readiness_timeline(self, skill_gaps: List[Dict[str, Any]]) -> str:
-        """Estimate timeline to be job-ready"""
+        """Estimate realistic timeline to be job-ready"""
         try:
             if not skill_gaps:
                 return "Job-ready now"
@@ -464,8 +546,33 @@ class WorkflowProcessor:
             medium_gaps = len([gap for gap in skill_gaps if gap.get("gap_severity") == "medium"])
             low_gaps = len([gap for gap in skill_gaps if gap.get("gap_severity") == "low"])
             
-            # Estimate timeline
-            months_needed = (high_gaps * 6) + (medium_gaps * 3) + (low_gaps * 1)
+            # Estimate timeline based on gap analysis
+            # High gaps: 4-6 months each (critical missing skills)
+            # Medium gaps: 2-3 months each (improvement needed)
+            # Low gaps: 1 month each (minor improvements)
+            months_needed = (high_gaps * 5) + (medium_gaps * 2.5) + (low_gaps * 1)
+            
+            # Account for parallel learning
+            if months_needed > 12:
+                months_needed = months_needed * 0.7  # Some skills can be learned in parallel
+            
+            # Round to reasonable estimates
+            if months_needed <= 1:
+                return "1-2 months"
+            elif months_needed <= 3:
+                return "2-4 months"
+            elif months_needed <= 6:
+                return "4-8 months"
+            elif months_needed <= 12:
+                return "8-12 months"
+            elif months_needed <= 18:
+                return "12-18 months"
+            else:
+                return "18+ months"
+                
+        except Exception as e:
+            logger.error(f"Timeline estimation failed: {str(e)}")
+            return "6-12 months"
             
             if months_needed <= 3:
                 return "1-3 months"
