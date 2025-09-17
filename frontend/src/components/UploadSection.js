@@ -67,18 +67,106 @@ export default function UploadSection({
       options: [
         { value: "senior-ai-engineer", label: "Senior AI Engineer" },
         { value: "ml-engineer", label: "ML Engineer" },
+        { value: "machine-learning-engineer", label: "Machine Learning Engineer" },
         { value: "data-scientist", label: "Data Scientist" },
         { value: "ai-researcher", label: "AI Researcher" },
-        { value: "llm-engineer", label: "LLM Engineer" }
+        { value: "llm-engineer", label: "LLM Engineer" },
+        { value: "computer-vision-engineer", label: "Computer Vision Engineer" },
+        { value: "nlp-engineer", label: "NLP Engineer" },
+        { value: "mlops-engineer", label: "MLOps Engineer" }
       ]
     },
     {
-      label: "Web Development", 
+      label: "Game Development",
+      options: [
+        { value: "game-developer", label: "Game Developer" },
+        { value: "gameplay-developer", label: "Gameplay Developer" },
+        { value: "game-ai-engineer", label: "Game AI Engineer" },
+        { value: "technical-artist", label: "Technical Artist" },
+        { value: "3d-graphics-programmer", label: "3D Graphics Programmer" },
+        { value: "unity-developer", label: "Unity Developer" },
+        { value: "unreal-developer", label: "Unreal Engine Developer" },
+        { value: "vr-developer", label: "VR Developer" },
+        { value: "ar-developer", label: "AR Developer" }
+      ]
+    },
+    {
+      label: "Web Development",
       options: [
         { value: "senior-frontend-developer", label: "Senior Frontend Developer" },
         { value: "senior-backend-developer", label: "Senior Backend Developer" },
         { value: "full-stack-developer", label: "Full-Stack Developer" },
-        { value: "devops-engineer", label: "DevOps Engineer" }
+        { value: "react-developer", label: "React Developer" },
+        { value: "node-js-developer", label: "Node.js Developer" },
+        { value: "python-developer", label: "Python Developer" },
+        { value: "web-developer", label: "Web Developer" },
+        { value: "javascript-developer", label: "JavaScript Developer" }
+      ]
+    },
+    {
+      label: "Mobile Development",
+      options: [
+        { value: "mobile-developer", label: "Mobile Developer" },
+        { value: "ios-developer", label: "iOS Developer" },
+        { value: "android-developer", label: "Android Developer" },
+        { value: "react-native-developer", label: "React Native Developer" },
+        { value: "flutter-developer", label: "Flutter Developer" },
+        { value: "mobile-game-developer", label: "Mobile Game Developer" }
+      ]
+    },
+    {
+      label: "DevOps & Cloud",
+      options: [
+        { value: "devops-engineer", label: "DevOps Engineer" },
+        { value: "cloud-architect", label: "Cloud Architect" },
+        { value: "site-reliability-engineer", label: "Site Reliability Engineer" },
+        { value: "aws-engineer", label: "AWS Engineer" },
+        { value: "azure-engineer", label: "Azure Engineer" },
+        { value: "kubernetes-engineer", label: "Kubernetes Engineer" },
+        { value: "system-administrator", label: "System Administrator" }
+      ]
+    },
+    {
+      label: "Data & Analytics",
+      options: [
+        { value: "data-engineer", label: "Data Engineer" },
+        { value: "analytics-engineer", label: "Analytics Engineer" },
+        { value: "business-intelligence-developer", label: "BI Developer" },
+        { value: "big-data-architect", label: "Big Data Architect" },
+        { value: "data-analyst", label: "Data Analyst" },
+        { value: "business-analyst", label: "Business Analyst" }
+      ]
+    },
+    {
+      label: "Quality Assurance",
+      options: [
+        { value: "qa-engineer", label: "QA Engineer" },
+        { value: "test-engineer", label: "Test Engineer" },
+        { value: "qa-automation-engineer", label: "QA Automation Engineer" },
+        { value: "security-engineer", label: "Security Engineer" }
+      ]
+    },
+    {
+      label: "Design & Creative",
+      options: [
+        { value: "ui-designer", label: "UI Designer" },
+        { value: "ux-designer", label: "UX Designer" },
+        { value: "product-designer", label: "Product Designer" },
+        { value: "graphic-designer", label: "Graphic Designer" },
+        { value: "3d-artist", label: "3D Artist" },
+        { value: "animator", label: "Animator" },
+        { value: "vfx-artist", label: "VFX Artist" }
+      ]
+    },
+    {
+      label: "Management & Leadership",
+      options: [
+        { value: "product-manager", label: "Product Manager" },
+        { value: "project-manager", label: "Project Manager" },
+        { value: "team-lead", label: "Team Lead" },
+        { value: "engineering-manager", label: "Engineering Manager" },
+        { value: "technical-lead", label: "Technical Lead" },
+        { value: "scrum-master", label: "Scrum Master" }
       ]
     }
   ]
