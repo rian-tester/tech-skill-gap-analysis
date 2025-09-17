@@ -27,6 +27,9 @@ const ENDPOINTS = {
   // Market Intelligence
   MARKET_INTELLIGENCE: '/api/v1/analysis/market-intelligence',
   
+  // Report Generation
+  GENERATE_REPORT: '/api/v1/reports/generate',
+  
   // Full System Test
   FULL_TEST: '/api/v1/analysis/fulltest'
 }
@@ -205,6 +208,11 @@ export const api = {
   // Market Intelligence
   async getMarketIntelligence(requestData) {
     return apiClient.post(ENDPOINTS.MARKET_INTELLIGENCE, requestData)
+  },
+
+  // Report Generation
+  async generateReport(requestData) {
+    return apiClient.post(ENDPOINTS.GENERATE_REPORT, requestData)
   },
 
   // Full System Test

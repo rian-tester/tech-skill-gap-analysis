@@ -66,12 +66,121 @@ export default function WorkflowSection({
     setTimeout(() => {
       console.log('✅ Workflow completed!')
       if (onComplete) {
-        onComplete({
-          cvAnalysis: mockCVAnalysis,
-          gapAnalysis: mockGapAnalysis,
-          marketIntelligence: mockMarketData,
-          reportData: mockReport
-        })
+        // Create comprehensive mock analysis data matching ResultsSection expectations
+        const mockAnalysisData = {
+          analysis_id: `analysis_${Date.now()}`,
+          overall_match_score: 0.75,
+          readiness_timeline: '6-8 months',
+          timestamp: new Date().toISOString(),
+          
+          strengths: [
+            { name: 'JavaScript/TypeScript', level: 'Expert', years_experience: 5 },
+            { name: 'React Development', level: 'Advanced', years_experience: 4 },
+            { name: 'Node.js', level: 'Advanced', years_experience: 4 },
+            { name: 'Python Programming', level: 'Intermediate', years_experience: 3 },
+            { name: 'API Development', level: 'Advanced', years_experience: 4 },
+            { name: 'Database Design', level: 'Intermediate', years_experience: 3 },
+            { name: 'Git/Version Control', level: 'Advanced', years_experience: 5 },
+            { name: 'Agile Development', level: 'Advanced', years_experience: 4 }
+          ],
+          
+          skill_gaps: [
+            {
+              skill_name: 'LangGraph Framework',
+              description: 'Multi-agent orchestration framework for building complex AI workflows',
+              current_level: 'Beginner',
+              required_level: 'Intermediate',
+              importance: 'high',
+              proficiency_gap: 0.7
+            },
+            {
+              skill_name: 'Vector Databases',
+              description: 'Experience with vector databases like Pinecone, Weaviate, or Chroma for AI applications',
+              current_level: 'Beginner',
+              required_level: 'Intermediate',
+              importance: 'high',
+              proficiency_gap: 0.6
+            },
+            {
+              skill_name: 'Prompt Engineering',
+              description: 'Advanced techniques for optimizing AI model interactions and outputs',
+              current_level: 'Basic',
+              required_level: 'Advanced',
+              importance: 'medium',
+              proficiency_gap: 0.5
+            }
+          ],
+          
+          learning_recommendations: [
+            {
+              skill_name: 'LangGraph Framework',
+              title: 'Master LangGraph for Multi-Agent Systems',
+              description: 'Learn to build and orchestrate complex multi-agent workflows using LangGraph',
+              estimated_duration: '6-8 weeks',
+              priority: 'high',
+              learning_path: 'Complete LangChain fundamentals, then focus on LangGraph tutorials and build 2-3 projects',
+              resources: [
+                { title: 'LangGraph Documentation', url: 'https://python.langchain.com/docs/langgraph' },
+                { title: 'Multi-Agent Systems Course', url: '#' },
+                { title: 'LangGraph Examples', url: '#' }
+              ]
+            },
+            {
+              skill_name: 'Vector Databases',
+              title: 'Vector Database Mastery',
+              description: 'Gain hands-on experience with vector databases for AI applications',
+              estimated_duration: '4-6 weeks',
+              priority: 'high',
+              learning_path: 'Start with Pinecone basics, practice with embeddings, build a RAG application',
+              resources: [
+                { title: 'Pinecone University', url: '#' },
+                { title: 'Vector Database Guide', url: '#' },
+                { title: 'RAG Implementation Tutorial', url: '#' }
+              ]
+            },
+            {
+              skill_name: 'Prompt Engineering',
+              title: 'Advanced Prompt Engineering',
+              description: 'Master advanced prompting techniques for better AI model performance',
+              estimated_duration: '3-4 weeks',
+              priority: 'medium',
+              learning_path: 'Study prompt patterns, practice with different models, learn evaluation techniques',
+              resources: [
+                { title: 'Prompt Engineering Guide', url: '#' },
+                { title: 'OpenAI Best Practices', url: '#' },
+                { title: 'Prompt Evaluation Tools', url: '#' }
+              ]
+            }
+          ],
+          
+          market_insights: [
+            {
+              title: 'AI Engineer Market Analysis',
+              description: 'Strong demand for AI engineers with multi-agent system experience',
+              content: 'The market shows 40% year-over-year growth in AI engineer positions, with particular emphasis on LangGraph and multi-agent architectures.',
+              salary_range: {
+                min: 120000,
+                median: 155000,
+                max: 220000
+              }
+            },
+            {
+              title: 'Skill Demand Trends',
+              description: 'Vector databases and prompt engineering are among the fastest-growing skill requirements',
+              content: 'Job postings requiring vector database experience have increased by 60% in the last 6 months.'
+            }
+          ],
+          
+          priority_skills: [
+            'LangGraph Framework',
+            'Vector Databases (Pinecone/Chroma)',
+            'Prompt Engineering',
+            'Multi-Agent Architectures',
+            'RAG Implementation'
+          ]
+        }
+        
+        onComplete(mockAnalysisData)
       }
     }, 1000)
   }
@@ -284,27 +393,4 @@ export default function WorkflowSection({
       </div>
     </section>
   )
-}
-
-// Mock data for testing
-const mockCVAnalysis = {
-  skills: ['React', 'Node.js', 'Python', 'AI/ML'],
-  experience: '5 years',
-  education: 'Computer Science'
-}
-
-const mockGapAnalysis = {
-  gaps: ['LangGraph', 'Vector Databases', 'Prompt Engineering'],
-  matchScore: 0.75
-}
-
-const mockMarketData = {
-  demand: 'High',
-  salary: '$120K-180K',
-  trends: ['AI Integration', 'Multi-Agent Systems']
-}
-
-const mockReport = {
-  recommendations: ['Learn LangGraph', 'Practice Prompt Engineering'],
-  timeline: '3-6 months'
 }

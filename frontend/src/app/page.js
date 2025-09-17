@@ -5,6 +5,7 @@ import { api } from '../library/api'
 import Header from '../components/Header'
 import UploadSection from '../components/UploadSection'
 import WorkflowSection from '../components/WorkflowSection'
+import ResultsSection from '../components/ResultsSection'
 import SettingsModal from '../components/SettingsModal'
 
 const SECTIONS = {
@@ -74,10 +75,7 @@ export default function Home() {
     console.log('✅ Workflow completed with data:', data)
     setAnalysisData(data)
     setIsLoading(false)
-    
-    // For now, show alert - in Phase 3 we'll navigate to results
-    alert('Analysis Complete! Results section coming in Phase 3.')
-    setCurrentSection(SECTIONS.UPLOAD)
+    setCurrentSection(SECTIONS.RESULTS)
   }
 
   const handleWorkflowBack = () => {
@@ -123,23 +121,11 @@ export default function Home() {
         )}
         
         {currentSection === SECTIONS.RESULTS && (
-          <div className="flex-1 flex items-center justify-center p-6">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold text-text-primary mb-4">
-                Results Section
-              </h2>
-              <p className="text-text-secondary mb-6">
-                Coming in Phase 3 - Results Display
-              </p>
-              <button
-                onClick={handleNewAnalysis}
-                className="bg-gradient-to-r from-primary to-secondary text-white font-medium py-3 px-6 rounded-lg hover:opacity-90 transition-all duration-200 flex items-center space-x-2 mx-auto"
-              >
-                <i className="fas fa-plus"></i>
-                <span>New Analysis</span>
-              </button>
-            </div>
-          </div>
+          <ResultsSection
+            analysisData={analysisData}
+            onNewAnalysis={handleNewAnalysis}
+            onBack={() => setCurrentSection(SECTIONS.WORKFLOW)}
+          />
         )}
       </main>
 
