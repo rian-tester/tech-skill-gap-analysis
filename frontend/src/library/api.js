@@ -26,8 +26,8 @@ const ENDPOINTS = {
   // Market Intelligence
   MARKET_INTELLIGENCE: '/api/v1/analysis/market-intelligence',
   
-  // Report Generation
-  GENERATE_REPORT: '/api/v1/reports/generate',
+  // Report Generation (handled in frontend)
+  // GENERATE_REPORT: '/api/v1/reports/generate', // Removed - frontend only
   
   // Full System Test
   FULL_TEST: '/api/v1/analysis/fulltest'
@@ -197,9 +197,10 @@ export const api = {
   },
 
   // Report Generation
-  async generateReport(requestData) {
-    return apiClient.post(ENDPOINTS.GENERATE_REPORT, requestData)
-  },
+  // generateReport removed - handled in frontend only
+  // async generateReport(requestData) {
+  //   return apiClient.post(ENDPOINTS.GENERATE_REPORT, requestData)
+  // },
 
   // Full System Test
   async runFullTest(formData) {

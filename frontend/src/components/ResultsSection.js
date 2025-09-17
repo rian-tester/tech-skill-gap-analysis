@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import { api } from '../library/api'
+import { generateAnalysisReport, generateQuickSummary } from '../library/pdfGenerator'
 
 export default function ResultsSection({ analysisData, onNewAnalysis, onBack }) {
   const [activeTab, setActiveTab] = useState('overview')
-  const [reportGenerating, setReportGenerating] = useState(false)
-  const [reportUrl, setReportUrl] = useState(null)
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false)
+  const [pdfStatus, setPdfStatus] = useState('')
 
   // Parse analysis data with comprehensive real data
   const parseAnalysisData = () => {
@@ -79,23 +80,55 @@ export default function ResultsSection({ analysisData, onNewAnalysis, onBack }) 
     return 'text-orange-500'
   }
 
-  const handleGenerateReport = async () => {
-    if (!analysisData?.analysis_id) return
-
-    setReportGenerating(true)
+  // Frontend PDF generation - no backend required
+  const handleGenerateFullReport = async () => {
+    setIsGeneratingPdf(true)
+    setPdfStatus('Generating full analysis report...')
+    
     try {
-      const reportData = await api.generateReport({
-        analysis_id: analysisData.analysis_id,
-        report_format: 'pdf',
-        include_charts: true,
-        include_recommendations: true
-      })
-      setReportUrl(reportData.download_url)
+      // Extract candidate name from CV analysis or use default
+      const candidateName = analysisData.cv_analysis?.personal_info?.name || 
+                           analysisData.cv_analysis?.personal_info?.full_name ||
+                           'Candidate'
+      
+      // Extract target role or use default  
+      const targetRole = analysisData.target_role?.title || 
+                        analysisData.job_description?.title ||
+                        'Target Position'
+      
+      const filename = await generateAnalysisReport(analysisData, candidateName, targetRole)
+      setPdfStatus(`✅ Report downloaded: ${filename}`)
+      
+      // Clear status after 3 seconds
+      setTimeout(() => setPdfStatus(''), 3000)
     } catch (error) {
-      console.error('Report generation failed:', error)
-      alert('Failed to generate report. Please try again.')
+      console.error('PDF generation failed:', error)
+      setPdfStatus('❌ Failed to generate PDF. Please try again.')
+      setTimeout(() => setPdfStatus(''), 3000)
     } finally {
-      setReportGenerating(false)
+      setIsGeneratingPdf(false)
+    }
+  }
+
+  const handleGenerateQuickSummary = async () => {
+    setIsGeneratingPdf(true)
+    setPdfStatus('Generating quick summary...')
+    
+    try {
+      const candidateName = analysisData.cv_analysis?.personal_info?.name || 
+                           analysisData.cv_analysis?.personal_info?.full_name ||
+                           'Candidate'
+      
+      const filename = await generateQuickSummary(analysisData, candidateName)
+      setPdfStatus(`✅ Summary downloaded: ${filename}`)
+      
+      setTimeout(() => setPdfStatus(''), 3000)
+    } catch (error) {
+      console.error('PDF generation failed:', error)
+      setPdfStatus('❌ Failed to generate summary. Please try again.')
+      setTimeout(() => setPdfStatus(''), 3000)
+    } finally {
+      setIsGeneratingPdf(false)
     }
   }
 
@@ -528,14 +561,31 @@ export default function ResultsSection({ analysisData, onNewAnalysis, onBack }) 
           </div>
         </div>
         
-        <div className="flex space-x-3">
+        <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
+          {/* Status message */}
+          {pdfStatus && (
+            <div className="text-sm text-slate-300 flex items-center">
+              <span>{pdfStatus}</span>
+            </div>
+          )}
+          
+          {/* PDF Download Buttons */}
           <button
-            onClick={handleGenerateReport}
-            disabled={reportGenerating}
+            onClick={handleGenerateFullReport}
+            disabled={isGeneratingPdf}
             className="bg-gradient-to-r from-primary to-secondary text-white font-medium py-3 px-6 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center space-x-2"
           >
-            <i className={`fas ${reportGenerating ? 'fa-spinner fa-spin' : 'fa-download'}`}></i>
-            <span>{reportGenerating ? 'Generating...' : 'Download Report'}</span>
+            <i className={`fas ${isGeneratingPdf ? 'fa-spinner fa-spin' : 'fa-file-pdf'}`}></i>
+            <span>{isGeneratingPdf ? 'Generating...' : 'Full Report PDF'}</span>
+          </button>
+          
+          <button
+            onClick={handleGenerateQuickSummary}
+            disabled={isGeneratingPdf}
+            className="bg-purple-600 text-white font-medium py-3 px-6 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center space-x-2"
+          >
+            <i className={`fas ${isGeneratingPdf ? 'fa-spinner fa-spin' : 'fa-file-alt'}`}></i>
+            <span>{isGeneratingPdf ? 'Generating...' : 'Quick Summary'}</span>
           </button>
           
           <button
@@ -581,22 +631,7 @@ export default function ResultsSection({ analysisData, onNewAnalysis, onBack }) 
         {activeTab === 'market' && renderMarketInsightsTab()}
       </div>
 
-      {/* Report Download Link */}
-      {reportUrl && (
-        <div className="mt-6 p-4 bg-green-500/20 border border-green-500/30 rounded-lg">
-          <div className="flex items-center space-x-3">
-            <i className="fas fa-check-circle text-green-500"></i>
-            <span className="text-green-400">Report generated successfully!</span>
-            <a
-              href={reportUrl}
-              download
-              className="text-green-400 hover:text-green-300 underline"
-            >
-              Download Now
-            </a>
-          </div>
-        </div>
-      )}
+      {/* Report Download Link removed: PDF is now generated and downloaded in frontend */}
     </div>
   )
 }
