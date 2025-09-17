@@ -338,3 +338,4 @@ references/
 package-lock.json
 test_*.py
 backend/storage
+test_*.js
