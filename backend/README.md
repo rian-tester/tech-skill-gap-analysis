@@ -1,53 +1,307 @@
 # AI-Powered Skill Gap Analyst - Backend
 
-🚀 **FastAPI backend with LangGraph multi-agent AI system for comprehensive skill gap analysis**
+🚀 **FastAPI backend with LangGraph multi-agent AI system for comprehensive skill gap analysis and career development recommendations**
 
-## 🎯 What it Does
+## 🎯 Overview
 
-**Core Capabilities:**
-- **CV Analysis**: AI-powered parsing and skill extraction from PDF/DOCX/TXT files
-- **Gap Analysis**: Intelligent comparison between current skills and target job requirements  
-- **Market Intelligence**: Real-time job market data via JSearch API integration
-- **Learning Recommendations**: Personalized learning paths with actionable resources
-- **Multi-Agent Orchestration**: LangGraph workflow coordination with specialized AI agents
+This backend provides a sophisticated AI-driven API for analyzing CVs, identifying skill gaps, and generating actionable career development insights through a multi-agent workflow system.
 
-**Key Features:**
-- 🤖 **OpenAI GPT-4** integration for advanced skill analysis
-- 📊 **JSearch API** for live job market data from 20+ job boards  
-- 🔄 **LangGraph** multi-agent workflow orchestration
-- 📈 **Real-time insights** with intelligent caching (2-hour TTL)
-- 📋 **RESTful API** with comprehensive Swagger documentation
-- 🎯 **Smart recommendations** with priority scoring and timelines
+### Core Capabilities
+- **🔍 CV Analysis**: AI-powered parsing and skill extraction from PDF/TXT files
+- **📊 Gap Analysis**: Intelligent comparison between current skills and target job requirements  
+- **📈 Market Intelligence**: Real-time job market data and salary insights
+- **🎓 Learning Recommendations**: Personalized learning paths with curated resources
+- **🤖 Multi-Agent Orchestration**: LangGraph workflow with specialized AI agents
+- **📋 Comprehensive API**: RESTful endpoints with full Swagger documentation
 
-## 🛠️ Setup & Installation
+## 🏗️ Architecture
 
-### Prerequisites
-- Python 3.8+
-- OpenAI API key
-- JSearch API key (optional - has fallback mock data)
-
-### Quick Start
-
-```bash
-# 1. Clone and navigate
-cd backend
-
-# 2. Install dependencies
-pip install -r requirements.txt
-
-# 3. Configure environment
-cp .env.template .env
-# Edit .env with your API keys
-
-# 4. Start server
-python main.py
+### Multi-Agent System
+```
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│   CV Parser     │───▶│ Skill Analyzer  │───▶│Market Intel     │───▶│Report Generator │
+│   Agent         │    │   Agent         │    │   Agent         │    │   Agent         │
+└─────────────────┘    └─────────────────┘    └─────────────────┘    └─────────────────┘
+        │                       │                       │                       │
+        ▼                       ▼                       ▼                       ▼
+  Extract skills         Analyze gaps           Gather market data      Generate reports
+  & experience          & strengths            & salary trends         & recommendations
 ```
 
-### Environment Configuration
+### Project Structure
+```
+backend/
+├── main.py                    # FastAPI application entry point
+├── requirements.txt           # Python dependencies
+├── app/
+│   ├── api/routes/           # API endpoint handlers
+│   │   ├── analysis_main.py  # Main analysis orchestration
+│   │   ├── cv_routes.py      # CV upload and parsing
+│   │   ├── gap_routes.py     # Gap analysis endpoints
+│   │   ├── market_routes.py  # Market intelligence
+│   │   └── health.py         # Health check endpoints
+│   ├── core/
+│   │   └── config.py         # Application configuration
+│   ├── models/
+│   │   └── schemas.py        # Pydantic data models
+│   └── services/             # Business logic and AI agents
+│       ├── agent_manager.py  # Agent coordination
+│       ├── cv_parser.py      # CV parsing and extraction
+│       ├── skill_analyzer.py # Skill gap analysis
+│       ├── langgraph_workflow.py # LangGraph integration
+│       ├── market_intelligence.py # Market data collection
+│       ├── orchestrator.py   # Main workflow orchestration
+│       └── report_generator.py # Report compilation
+└── storage/                  # File storage directory
+```
 
-**Required:**
+## 🚀 Quick Start
+
+### Prerequisites
+- **Python 3.8+**
+- **OpenAI API key** (required)
+- **JSearch API key** (optional - has fallback data)
+
+### Installation
+
+1. **Navigate to backend directory**
+   ```bash
+   cd backend
+   ```
+
+2. **Create virtual environment**
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # Windows: venv\Scripts\activate
+   ```
+
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Configure environment variables**
+   ```bash
+   # Create .env file with your API keys
+   OPENAI_API_KEY=your_openai_api_key_here
+   JSEARCH_API_KEY=your_jsearch_api_key_here  # Optional
+   ```
+
+5. **Start the server**
+   ```bash
+   # Development mode
+   uvicorn main:app --reload
+   
+   # Or using Python directly
+   python main.py
+   ```
+
+6. **Verify installation**
+   - API: http://localhost:8000
+   - Health check: http://localhost:8000/api/v1/health/
+   - Documentation: http://localhost:8000/docs
+
+## 📡 API Endpoints
+
+### Core Analysis Workflow
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/v1/analysis/cv/upload` | Upload and parse CV file |
+| `GET` | `/api/v1/analysis/cv/{cv_id}` | Retrieve CV analysis results |
+| `POST` | `/api/v1/analysis/gap-analysis` | Perform skill gap analysis |
+| `GET` | `/api/v1/analysis/gap-analysis/{analysis_id}` | Get gap analysis results |
+| `POST` | `/api/v1/analysis/market-intelligence` | Generate market intelligence |
+
+### Utility Endpoints
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/v1/health/` | Health check and system status |
+| `GET` | `/` | Root endpoint with API information |
+
+### Example Workflow
+```python
+# 1. Upload CV
+response = requests.post(
+    "http://localhost:8000/api/v1/analysis/cv/upload",
+    files={"file": open("cv.pdf", "rb")},
+    data={"target_role": "Software Engineer"}
+)
+cv_id = response.json()["cv_id"]
+
+# 2. Perform Gap Analysis
+gap_response = requests.post(
+    "http://localhost:8000/api/v1/analysis/gap-analysis",
+    json={
+        "cv_id": cv_id,
+        "target_role": "Software Engineer",
+        "experience_years": 3,
+        "location": "San Francisco"
+    }
+)
+analysis_id = gap_response.json()["analysis_id"]
+
+# 3. Get Market Intelligence
+market_response = requests.post(
+    "http://localhost:8000/api/v1/analysis/market-intelligence",
+    json={"analysis_id": analysis_id}
+)
+```
+
+## 🤖 AI Agents Detailed
+
+### 1. CV Parser Agent (`cv_parser.py`)
+- **Input**: PDF/TXT CV files
+- **Processing**: 
+  - Text extraction and cleaning
+  - Personal information identification
+  - Skills and experience parsing
+  - Data normalization
+- **Output**: Structured CV data with extracted skills
+
+### 2. Skill Analyzer Agent (`skill_analyzer.py`)
+- **Input**: Parsed CV data + target role
+- **Processing**:
+  - Skill requirement mapping
+  - Gap identification and prioritization
+  - Strength assessment
+  - Timeline estimation
+- **Output**: Comprehensive gap analysis with priorities
+
+### 3. Market Intelligence Agent (`market_intelligence.py`)
+- **Input**: Skills and location data
+- **Processing**:
+  - Job market data collection
+  - Salary trend analysis
+  - Geographic demand mapping
+  - Industry insights
+- **Output**: Market data with salary ranges and demand metrics
+
+### 4. Report Generator Agent (`report_generator.py`)
+- **Input**: All previous agent outputs
+- **Processing**:
+  - Data synthesis and correlation
+  - Learning recommendation generation
+  - Report compilation
+  - Actionable insights creation
+- **Output**: Complete analysis report with recommendations
+
+## ⚙️ Configuration
+
+### Environment Variables
 ```env
-OPENAI_API_KEY=your_openai_api_key_here
+# Required
+OPENAI_API_KEY=your_openai_api_key
+
+# Optional (with fallbacks)
+JSEARCH_API_KEY=your_jsearch_key
+DEBUG=True
+LOG_LEVEL=INFO
+STORAGE_PATH=./storage
+```
+
+### Dependencies
+Key Python packages:
+- **FastAPI** - Modern web framework
+- **LangGraph** - Multi-agent workflow orchestration
+- **OpenAI** - AI model integration
+- **Pydantic** - Data validation
+- **Uvicorn** - ASGI server
+- **PyPDF2** - PDF processing
+
+## 🧪 Testing
+
+### Manual Testing
+```bash
+# Health check
+curl http://localhost:8000/api/v1/health/
+
+# Upload CV
+curl -X POST "http://localhost:8000/api/v1/analysis/cv/upload" \
+     -H "Content-Type: multipart/form-data" \
+     -F "file=@sample_cv.pdf" \
+     -F "target_role=Software Engineer"
+```
+
+### API Documentation
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+
+## 🚀 Production Deployment
+
+### Docker (Recommended)
+```bash
+# Build image
+docker build -t gap-analysis-backend .
+
+# Run container
+docker run -p 8000:8000 -e OPENAI_API_KEY=your_key gap-analysis-backend
+```
+
+### Manual Deployment
+```bash
+# Install production dependencies
+pip install gunicorn
+
+# Run with Gunicorn
+gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
+```
+
+### Environment Setup
+- Set `DEBUG=False` for production
+- Configure proper logging
+- Set up SSL certificates
+- Configure CORS for frontend domains
+
+## 🛠️ Development
+
+### Adding New Agents
+1. Create agent file in `app/services/`
+2. Implement agent logic with proper input/output schemas
+3. Register agent in `agent_manager.py`
+4. Update LangGraph workflow in `langgraph_workflow.py`
+
+### Adding New Endpoints
+1. Create route handler in `app/api/routes/`
+2. Define Pydantic schemas in `app/models/schemas.py`
+3. Register routes in `main.py`
+
+## 📊 Performance & Monitoring
+
+### Key Metrics
+- **CV Processing Time**: ~5-15 seconds
+- **Gap Analysis**: ~10-20 seconds  
+- **Market Intelligence**: ~15-30 seconds
+- **Total Workflow**: ~30-60 seconds
+
+### Monitoring
+- Health check endpoint for uptime monitoring
+- Structured logging for debugging
+- Performance metrics in API responses
+
+## 🆘 Troubleshooting
+
+### Common Issues
+1. **OpenAI API errors**: Check API key and rate limits
+2. **File upload failures**: Verify file format and size limits
+3. **Timeout errors**: Check network connectivity and API availability
+
+### Debug Mode
+```bash
+# Enable debug logging
+export DEBUG=True
+export LOG_LEVEL=DEBUG
+uvicorn main:app --reload --log-level debug
+```
+
+## 📄 License
+
+MIT License - see LICENSE file for details
+
+---
+
+**Last Updated**: September 18, 2025
+**API Version**: v1.0.0
+**Python Version**: 3.8+
 ```
 
 **Optional (recommended):**
