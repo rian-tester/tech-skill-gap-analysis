@@ -6,7 +6,6 @@
 // API Configuration
 const API_CONFIG = {
   BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000',
-  TIMEOUT: 30000, // 30 seconds
   VERSION: 'v1'
 }
 
@@ -52,7 +51,6 @@ class APIError extends Error {
 class APIClient {
   constructor() {
     this.baseURL = API_CONFIG.BASE_URL
-    this.timeout = API_CONFIG.TIMEOUT
   }
 
   /**
@@ -70,16 +68,10 @@ class APIClient {
       ...options
     }
 
-    // Add timeout using AbortController
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), this.timeout)
-    config.signal = controller.signal
-
     try {
       console.log(`🚀 API Request: ${config.method} ${url}`)
       
       const response = await fetch(url, config)
-      clearTimeout(timeoutId)
 
       // Handle non-JSON responses (like file downloads)
       const contentType = response.headers.get('content-type')
@@ -112,12 +104,6 @@ class APIClient {
       }
 
     } catch (error) {
-      clearTimeout(timeoutId)
-      
-      if (error.name === 'AbortError') {
-        throw new APIError('Request timeout', 408)
-      }
-      
       if (error instanceof APIError) {
         throw error
       }
@@ -220,6 +206,11 @@ export const api = {
     return apiClient.post(ENDPOINTS.FULL_TEST, formData)
   },
 
+  // Quick Analysis - Fast and reliable
+  async runQuickAnalysis(formData) {
+    return apiClient.post('/api/v1/analysis/quick-analysis', formData)
+  },
+
   // Utility methods
   async testConnection() {
     try {
@@ -236,3 +227,6 @@ export { APIError }
 
 // Export configuration for debugging
 export { API_CONFIG, ENDPOINTS }
+
+// Default export
+export default api

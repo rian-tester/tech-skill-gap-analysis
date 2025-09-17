@@ -22,6 +22,16 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false)
   const [analysisData, setAnalysisData] = useState(null)
   
+  // Analysis caching state
+  const [analysisCache, setAnalysisCache] = useState({
+    file: null,
+    role: null,
+    fileName: null,
+    fileSize: null,
+    data: null,
+    timestamp: null
+  })
+  
   const [backendStatus, setBackendStatus] = useState({
     connected: false,
     loading: true,
@@ -58,24 +68,89 @@ export default function Home() {
     }
   }
 
+  // Check if analysis needs to be re-run
+  const needsNewAnalysis = (file, role) => {
+    if (!analysisCache.data) return true
+    
+    const fileChanged = !analysisCache.file || 
+                       analysisCache.fileName !== file.name || 
+                       analysisCache.fileSize !== file.size
+    const roleChanged = analysisCache.role !== role
+    
+    console.log('🔍 Checking if new analysis needed:', {
+      hasCache: !!analysisCache.data,
+      fileChanged,
+      roleChanged,
+      cachedFile: analysisCache.fileName,
+      currentFile: file.name,
+      cachedRole: analysisCache.role,
+      currentRole: role
+    })
+    
+    return fileChanged || roleChanged
+  }
+
   const handleStartAnalysis = async (file, role) => {
     if (!file || !backendStatus.connected) return
     
+    // Check if we can use cached results
+    if (!needsNewAnalysis(file, role)) {
+      console.log('📋 Using cached analysis results - no API call needed')
+      setAnalysisData(analysisCache.data)
+      setCurrentSection(SECTIONS.RESULTS)
+      return
+    }
+    
+    console.log('🚀 Starting new multi-agent analysis workflow...', { 
+      file: file.name, 
+      role,
+      size: file.size,
+      reason: !analysisCache.data ? 'No cache' : 'Cache invalid - new file or role'
+    })
+    
+    // Clear current analysis data for new analysis
+    console.log('🧹 Clearing analysis data to force new workflow')
+    setAnalysisData(null)
     setIsLoading(true)
     setCurrentSection(SECTIONS.WORKFLOW)
     
-    console.log('🚀 Starting multi-agent analysis workflow...', { 
-      file: file.name, 
-      role,
-      size: file.size 
+    // DEBUGGING - Log request details to track if different inputs are being sent
+    console.log('🔍 DEBUGGING - Fresh analysis request:', {
+      fileName: file.name,
+      fileSize: file.size,
+      targetRole: role,
+      fileType: file.type,
+      timestamp: new Date().toISOString()
     })
   }
 
   const handleWorkflowComplete = (data) => {
     console.log('✅ Workflow completed with data:', data)
+    console.log('🔍 DEBUGGING - Analysis data received:', {
+      analysisId: data?.analysis_id,
+      overallMatchScore: data?.overall_match_score,
+      strengthsCount: data?.strengths?.length,
+      skillGapsCount: data?.skill_gaps?.length,
+      recommendationsCount: data?.learning_recommendations?.length,
+      role: data?.role,
+      readinessTimeline: data?.readiness_timeline
+    })
+    
+    // Cache the analysis results
+    setAnalysisCache({
+      file: selectedFile,
+      role: targetRole,
+      fileName: selectedFile?.name,
+      fileSize: selectedFile?.size,
+      data: data,
+      timestamp: new Date().toISOString()
+    })
+    
     setAnalysisData(data)
     setIsLoading(false)
     setCurrentSection(SECTIONS.RESULTS)
+    
+    console.log('💾 Analysis results cached for future use')
   }
 
   const handleWorkflowBack = () => {
@@ -84,9 +159,22 @@ export default function Home() {
     setIsLoading(false)
   }
 
+  const handleResultsBack = () => {
+    setCurrentSection(SECTIONS.WORKFLOW)
+  }
+
   const handleNewAnalysis = () => {
+    console.log('🆕 Starting completely new analysis - clearing cache')
     setSelectedFile(null)
     setAnalysisData(null)
+    setAnalysisCache({
+      file: null,
+      role: null,
+      fileName: null,
+      fileSize: null,
+      data: null,
+      timestamp: null
+    })
     setCurrentSection(SECTIONS.UPLOAD)
     setIsLoading(false)
   }
@@ -117,6 +205,7 @@ export default function Home() {
             onBack={handleWorkflowBack}
             selectedFile={selectedFile}
             targetRole={targetRole}
+            analysisData={analysisData}
           />
         )}
         
@@ -124,7 +213,7 @@ export default function Home() {
           <ResultsSection
             analysisData={analysisData}
             onNewAnalysis={handleNewAnalysis}
-            onBack={() => setCurrentSection(SECTIONS.WORKFLOW)}
+            onBack={handleResultsBack}
           />
         )}
       </main>
