@@ -1,12 +1,129 @@
 # AI-Powered Skill Gap Analyst
 
-Full-stack application that analyzes CVs using multi-agent AI system to provide skill gap analysis and career recommendations.
+A comprehensive AI-driven application that analyzes CVs, identifies skill gaps, and provides actionable career development recommendations with real-time market intelligence.
 
-## Overview
+## 🎯 Project Overview
 
-This application uses OpenAI GPT-4 with LangGraph multi-agent workflows to analyze resumes, extract skills, assess market demand via JSearch API, and generate personalized career development recommendations.
+This application uses multi-agent AI workflow to:
+- **Parse and analyze CVs** to extract skills and experience
+- **Identify skill gaps** by comparing against target job roles
+- **Provide learning recommendations** with curated resources
+- **Generate market intelligence** including salary data and geographic demand
+- **Create comprehensive PDF reports** for career planning
 
-## Architecture
+
+## ✨ Key Features
+
+### 🔍 **Intelligent CV Analysis**
+- Extracts skills, experience, and personal information
+- Supports multiple CV formats (PDF, TXT)
+- Real-time processing with progress indicators
+
+### 📊 **Comprehensive Gap Analysis**
+- Compares skills against target job requirements
+- Identifies critical skill gaps with priority levels
+- Provides detailed strength assessment
+
+### 🎓 **Smart Recommendations**
+- Curated learning resources and courses
+- Estimated learning timelines
+- Cost and difficulty assessments
+
+### 📈 **Market Intelligence**
+- Real-time salary data by skill and location
+- Geographic demand analysis
+- Industry trend insights
+
+### 📄 **Professional Reporting**
+- Full detailed analysis reports
+- Quick summary documents
+- Downloadable PDF format
+- No backend dependency for report generation
+
+## 🚀 Quick Start
+
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd "Gap Analysis"
+   ```
+
+2. **Start the backend**
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   uvicorn main:app --reload
+   ```
+
+3. **Start the frontend**
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+4. **Access the application**
+   - Frontend: http://localhost:3000
+   - Backend API: http://localhost:8000
+   - API Documentation: http://localhost:8000/docs
+
+
+## 📁 Project Structure
+
+```
+Gap Analysis/
+├── README.md                 # This overview
+├── backend/
+│   ├── main.py              # FastAPI application entry
+│   ├── requirements.txt     # Python dependencies
+│   ├── app/
+│   │   ├── api/routes/      # API endpoints
+│   │   ├── core/           # Configuration
+│   │   ├── models/         # Data schemas
+│   │   └── services/       # AI agents and business logic
+│   └── storage/            # File storage
+├── frontend/
+│   ├── package.json        # Node.js dependencies
+│   ├── src/
+│   │   ├── app/           # Next.js App Router pages
+│   │   ├── components/    # React components
+│   │   └── library/       # Utilities and API client
+│   └── public/            # Static assets
+└── references/            # Documentation and examples
+```
+
+## 🔄 Workflow Process
+
+1. **CV Upload** → Upload CV file (PDF/TXT)
+2. **CV Analysis** → AI extracts skills and experience
+3. **Gap Analysis** → Compare against target role
+4. **Market Intelligence** → Gather salary and demand data
+5. **Results Display** → Interactive dashboard with insights
+6. **PDF Generation** → Download comprehensive reports
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+## 🆘 Support
+
+For support, please:
+- Check the individual README files in `backend/` and `frontend/` directories
+- Review the API documentation at `/docs` endpoint
+- Check the `references/` directory for examples and guides
+
+---
+
+**Last Updated**: September 18, 2025
+**Version**: 1.0.0
 
 ```
 Frontend (Next.js) ←→ Backend (FastAPI) ←→ OpenAI GPT-4 + JSearch API
@@ -53,7 +170,7 @@ Frontend (Next.js) ←→ Backend (FastAPI) ←→ OpenAI GPT-4 + JSearch API
 - Pydantic models for robust data validation and serialization
 
 **Core Services:**
-- **CV Parser Service**: Advanced document processing with multi-format support (PDF, DOCX, TXT)
+- **CV Parser Service**: Advanced document processing content extractrion  
 - **Skill Analyzer Service**: AI-powered skill extraction with confidence scoring and categorization
 - **Job Market Intelligence**: Real-time data via JSearch API with usage tracking and 2-hour caching
 - **Report Generator Service**: Multiple output formats with customizable templates
@@ -84,55 +201,6 @@ For detailed backend setup and API documentation, see [backend/README.md](backen
 - Detailed results presentation
 - Export capabilities for reports
 
-## Quick Start
-
-### Prerequisites
-- Node.js 18.0+
-- Python 3.8+
-- OpenAI API key
-
-### Setup
-
-1. **Clone and configure:**
-```bash
-git clone <repository-url>
-cd "Gap Analysis"
-
-# Backend setup
-cd backend
-cp .env.template .env
-# Edit .env and set OPENAI_API_KEY
-
-# Frontend setup  
-cd ../frontend
-cp .env.local.example .env.local
-```
-
-2. **Install dependencies:**
-```bash
-# Backend
-cd backend
-pip install -r requirements.txt
-
-# Frontend
-cd ../frontend
-npm install
-```
-
-3. **Run the application:**
-```bash
-# Terminal 1 - Backend
-cd backend
-python main.py
-
-# Terminal 2 - Frontend  
-cd frontend
-npm run dev
-```
-
-4. **Access:**
-- Application: http://localhost:3000
-- API Documentation: http://localhost:8000/docs
 
 ## Technical Stack
 
@@ -154,37 +222,18 @@ npm run dev
 - Confidence scoring algorithms
 - Fallback mock data for market intelligence
 
-## Project Structure
-
-```
-Gap Analysis/
-├── frontend/           # Next.js web application
-│   ├── src/app/       # App Router pages
-│   ├── src/components/ # Reusable UI components
-│   └── package.json   # Frontend dependencies
-├── backend/           # FastAPI application  
-│   ├── app/api/       # API route definitions
-│   ├── app/services/  # AI agents and business logic
-│   ├── app/storage/   # Analysis results storage
-│   └── main.py        # Application entry point
-└── references/        # Design references and samples
-```
 
 ## Development Notes
 
 **Current Status:**
 - Core CV analysis functionality complete
-- Market intelligence uses mock data (scraping logic exists but disabled)
+- Market intelligence uses JSearch API (scraping logic exists but disabled)
 - All major features working end-to-end
 - Ready for development and testing
 
 **Known Limitations:**
-- Market data is currently mocked due to anti-bot measures on job sites
+- Market data is sometimes unreliable since using free tier API
 - No database persistence (uses file storage)
 - Single-user design (no authentication)
 
-**Future Enhancements:**
-- Real market data integration with proxy management
-- Database storage for scalability
-- User authentication and session management
-- Advanced visualization features
+
